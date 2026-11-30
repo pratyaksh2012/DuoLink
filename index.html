@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DuoLink — 2-Person Dual Screen & Voice Room</title>
+    <title>DuoLink — 2-Person Dual Screen & Voice Studio</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -44,19 +44,17 @@
             color: #f8fafc;
             overflow-x: hidden;
         }
-        /* Glassmorphism panels */
         .glass-panel {
-            background: rgba(13, 17, 26, 0.75);
+            background: rgba(13, 17, 26, 0.78);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border: 1px solid rgba(255, 255, 255, 0.08);
         }
         .glass-card {
-            background: linear-gradient(145deg, rgba(20, 27, 41, 0.8), rgba(13, 17, 26, 0.9));
+            background: linear-gradient(145deg, rgba(20, 27, 41, 0.85), rgba(13, 17, 26, 0.92));
             backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.08);
         }
-        /* Custom Scrollbar */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -71,7 +69,6 @@
         ::-webkit-scrollbar-thumb:hover {
             background: rgba(255, 255, 255, 0.25);
         }
-        /* Ambient Background Glow */
         .ambient-glow {
             position: fixed;
             width: 600px;
@@ -82,7 +79,6 @@
             pointer-events: none;
             z-index: 0;
         }
-        /* Audio Visualizer Bars */
         .audio-bar {
             transition: height 0.08s ease;
         }
@@ -90,55 +86,60 @@
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-200">
 
-    <!-- Ambient Background Effects -->
+    <!-- Ambient Background Glows -->
     <div class="ambient-glow bg-sky-500 -top-48 -left-48"></div>
     <div class="ambient-glow bg-indigo-600 bottom-0 right-0"></div>
 
-    <!-- Custom Toast / Notification Container (Replaces alert()) -->
+    <!-- Custom Toast / Notification Container -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     <!-- =====================================================================
-         VIEW 1: LOBBY / 8-DIGIT CODE ENTRY
+         VIEW 1: LOBBY / 8-DIGIT CODE ENTRY & INVITE LINK
     ====================================================================== -->
     <main id="lobby-view" class="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
         <!-- Brand Header -->
-        <div class="flex items-center gap-3 mb-8">
+        <div class="flex items-center gap-3 mb-7">
             <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-500 flex items-center justify-center shadow-lg shadow-sky-500/20">
                 <i data-lucide="layers" class="w-6 h-6 text-white"></i>
             </div>
             <div>
                 <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Duo<span class="text-sky-400">Link</span></h1>
-                <p class="text-xs text-slate-400">2-Person Dual Screen & Voice Studio</p>
+                <p class="text-xs text-slate-400">2-Person Dual Screen, Voice & Live Chat</p>
             </div>
         </div>
 
         <!-- Main Lobby Card -->
         <div class="glass-panel rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl">
             <div class="text-center mb-6">
-                <h2 class="text-xl font-semibold text-white">Connect with an 8-Digit Code</h2>
-                <p class="text-sm text-slate-400 mt-1">Generate a code and share it, or enter your partner's code to jump into the same private room.</p>
+                <h2 class="text-xl font-semibold text-white">Pair Two Devices with an 8-Digit Code</h2>
+                <p class="text-sm text-slate-400 mt-1">Generate a code or invite link for your partner, or enter their 8-digit code below to connect.</p>
             </div>
 
-            <!-- Step 1: Generate Code Box -->
-            <div class="bg-surface-900/90 border border-slate-800 rounded-2xl p-4 mb-6">
+            <!-- Step 1: Generate Code & Invite Link Box -->
+            <div class="bg-surface-900/90 border border-slate-800 rounded-2xl p-4 mb-5">
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Create New Room Code</span>
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Create New 8-Digit Code</span>
                     <button id="btn-generate-code" type="button" class="text-xs font-medium text-sky-400 hover:text-sky-300 flex items-center gap-1 transition cursor-pointer">
                         <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                        Generate 8-Digit Code
+                        Generate Code
                     </button>
                 </div>
                 <div class="flex items-center gap-2">
                     <div id="generated-code-display" class="flex-1 bg-surface-950 border border-slate-800/80 rounded-xl px-4 py-3 font-mono text-lg sm:text-xl font-bold tracking-[0.22em] text-center text-slate-500 select-all">
                         ••••••••
                     </div>
-                    <button id="btn-copy-generated" type="button" disabled title="Copy Code" class="p-3.5 rounded-xl bg-surface-800 hover:bg-surface-700 disabled:opacity-40 disabled:pointer-events-none text-slate-200 border border-slate-700/60 transition cursor-pointer">
+                    <button id="btn-copy-generated" type="button" disabled title="Copy 8-Digit Code" class="p-3.5 rounded-xl bg-surface-800 hover:bg-surface-700 disabled:opacity-40 disabled:pointer-events-none text-slate-200 border border-slate-700/60 transition cursor-pointer">
                         <i data-lucide="copy" class="w-5 h-5"></i>
                     </button>
                 </div>
+                <!-- Copy Invite Link Action -->
+                <button id="btn-copy-invite-lobby" type="button" disabled class="mt-2.5 w-full py-2 px-3 rounded-xl bg-surface-800/80 hover:bg-surface-700/80 disabled:opacity-40 disabled:pointer-events-none border border-slate-700/60 text-xs font-medium text-sky-300 flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                    <span>Copy Invite Link (?room=...)</span>
+                </button>
             </div>
 
-            <div class="relative flex py-2 items-center mb-6">
+            <div class="relative flex py-1.5 items-center mb-5">
                 <div class="flex-grow border-t border-slate-800"></div>
                 <span class="flex-shrink mx-4 text-xs uppercase tracking-wider text-slate-500">Enter 8-Digit Code</span>
                 <div class="flex-grow border-t border-slate-800"></div>
@@ -151,16 +152,17 @@
                     <input 
                         id="room-code-input" 
                         type="text" 
+                        inputmode="numeric"
                         maxlength="8" 
                         autocomplete="off"
                         placeholder="e.g. 48291053"
                         class="w-full bg-surface-950 border border-slate-700/80 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 rounded-2xl px-4 py-4 font-mono text-xl sm:text-2xl font-bold tracking-[0.25em] text-center text-white placeholder:text-slate-600 placeholder:tracking-normal placeholder:font-sans placeholder:text-base outline-none transition uppercase"
                     />
                     <div class="flex justify-between items-center mt-2 px-1">
-                        <span id="code-char-count" class="text-xs text-slate-500">0 / 8 characters</span>
+                        <span id="code-char-count" class="text-xs text-slate-500">0 / 8 digits</span>
                         <span id="auth-status-badge" class="text-xs text-slate-500 flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                            Connecting service...
+                            Connecting Cloud Signaling...
                         </span>
                     </div>
                 </div>
@@ -178,21 +180,21 @@
         </div>
 
         <!-- Feature Highlights -->
-        <div class="grid grid-cols-3 gap-3 sm:gap-6 max-w-md w-full mt-8 text-center">
+        <div class="grid grid-cols-3 gap-3 sm:gap-5 max-w-md w-full mt-7 text-center">
             <div class="glass-card rounded-2xl p-3">
                 <i data-lucide="monitor" class="w-5 h-5 text-sky-400 mx-auto mb-1.5"></i>
                 <p class="text-xs font-medium text-slate-300">Dual Screen</p>
-                <p class="text-[11px] text-slate-500">Both visible at once</p>
+                <p class="text-[11px] text-slate-500">Both visible live</p>
             </div>
             <div class="glass-card rounded-2xl p-3">
                 <i data-lucide="mic" class="w-5 h-5 text-emerald-400 mx-auto mb-1.5"></i>
                 <p class="text-xs font-medium text-slate-300">Live Voice</p>
-                <p class="text-[11px] text-slate-500">Low-latency WebRTC</p>
+                <p class="text-[11px] text-slate-500">Direct P2P audio</p>
             </div>
             <div class="glass-card rounded-2xl p-3">
                 <i data-lucide="message-square" class="w-5 h-5 text-indigo-400 mx-auto mb-1.5"></i>
                 <p class="text-xs font-medium text-slate-300">Instant Chat</p>
-                <p class="text-[11px] text-slate-500">Real-time sync</p>
+                <p class="text-[11px] text-slate-500">Synced across devices</p>
             </div>
         </div>
     </main>
@@ -203,45 +205,84 @@
     <div id="room-view" class="hidden relative z-10 flex-1 flex flex-col h-screen max-h-screen overflow-hidden">
         
         <!-- Top Navigation & Status Bar -->
-        <header class="glass-panel border-b border-slate-800/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
-            <!-- Left: Brand & Room Code Pill -->
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-500 flex items-center justify-center">
+        <header class="glass-panel border-b border-slate-800/80 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <!-- Left: Brand, Room Code Pill & Copy Invite Link -->
+            <div class="flex items-center gap-2">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-500 flex items-center justify-center shrink-0">
                     <i data-lucide="layers" class="w-5 h-5 text-white"></i>
                 </div>
-                <div class="flex items-center gap-2 bg-surface-900 border border-slate-700/70 rounded-xl px-3 py-1.5">
-                    <span class="text-xs text-slate-400 hidden sm:inline">Room:</span>
+                <div class="flex items-center gap-1.5 bg-surface-900 border border-slate-700/70 rounded-xl px-2.5 py-1.5">
+                    <span class="text-xs text-slate-400 hidden sm:inline">Code:</span>
                     <span id="active-room-code" class="font-mono font-bold text-sm sm:text-base tracking-widest text-sky-400">--------</span>
-                    <button id="btn-copy-active-code" type="button" title="Copy Room Code" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-surface-800 transition cursor-pointer">
+                    <button id="btn-copy-active-code" type="button" title="Copy 8-Digit Code" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-surface-800 transition cursor-pointer">
                         <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                     </button>
                 </div>
+                <button id="btn-copy-invite-room" type="button" title="Copy Direct Invite Link" class="px-2.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
+                    <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Copy Invite Link</span>
+                </button>
             </div>
 
-            <!-- Center: Live Connection & Media Status Pills -->
-            <div class="flex items-center gap-2">
-                <!-- Partner Presence Pill -->
-                <div id="partner-status-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium">
-                    <span id="partner-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-                    <span id="partner-status-text">Waiting for partner to enter code...</span>
-                </div>
+            <!-- Center: Connection Diagnostics Pill (Toggleable Drawer) -->
+            <div class="relative">
+                <button id="btn-toggle-diagnostics" type="button" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-900/90 hover:bg-surface-800 border border-slate-700/80 text-xs font-medium transition cursor-pointer">
+                    <span id="diag-summary-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                    <span id="diag-summary-text" class="text-slate-200">2. Room & Peer: Waiting for 2nd person</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                </button>
 
-                <!-- WebRTC Media Status Pill -->
-                <div id="webrtc-status-pill" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800/80 border border-slate-700/70 text-slate-300 text-xs">
-                    <i data-lucide="activity" class="w-3.5 h-3.5 text-sky-400"></i>
-                    <span id="webrtc-status-text">P2P Standby</span>
+                <!-- Diagnostics Popover Drawer -->
+                <div id="diagnostics-drawer" class="hidden absolute left-1/2 -translate-x-1/2 mt-2 w-80 glass-panel rounded-2xl p-4 shadow-2xl border border-slate-700/80 z-50 text-xs space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                        <span class="font-semibold text-white flex items-center gap-1.5">
+                            <i data-lucide="activity" class="w-4 h-4 text-sky-400"></i>
+                            Connection Diagnostics
+                        </span>
+                        <span id="diag-role-badge" class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-mono text-[11px]">Role: --</span>
+                    </div>
+                    <div class="space-y-2.5">
+                        <!-- Step 1 -->
+                        <div class="flex items-start gap-2.5">
+                            <span id="diag-step1-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 mt-0.5 shrink-0"></span>
+                            <div>
+                                <p class="font-medium text-slate-200">1. Cloud Signaling</p>
+                                <p id="diag-step1-text" class="text-emerald-400">Connected</p>
+                            </div>
+                        </div>
+                        <!-- Step 2 -->
+                        <div class="flex items-start gap-2.5">
+                            <span id="diag-step2-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse mt-0.5 shrink-0"></span>
+                            <div>
+                                <p class="font-medium text-slate-200">2. Room & Peer</p>
+                                <p id="diag-step2-text" class="text-amber-300">Waiting for 2nd person</p>
+                            </div>
+                        </div>
+                        <!-- Step 3 -->
+                        <div class="flex items-start gap-2.5">
+                            <span id="diag-step3-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500 mt-0.5 shrink-0"></span>
+                            <div>
+                                <p class="font-medium text-slate-200">3. Media Link (WebRTC)</p>
+                                <p id="diag-step3-text" class="text-slate-400">Standby (Starts when partner joins)</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
+                        <span id="diag-peer-id">Peer ID: --------</span>
+                        <button id="btn-force-reset-room" type="button" class="text-amber-400 hover:text-amber-300 underline cursor-pointer">Reset Room Slot</button>
+                    </div>
                 </div>
             </div>
 
-            <!-- Right: Layout Switcher & Leave Room -->
+            <!-- Right: Mobile Chat Toggle & Leave Room -->
             <div class="flex items-center gap-2">
-                <button id="btn-toggle-chat-mobile" type="button" class="lg:hidden relative p-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-200 border border-slate-700/60 transition cursor-pointer">
+                <button id="btn-toggle-chat-mobile" type="button" class="lg:hidden relative p-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-200 border border-slate-700/60 transition cursor-pointer">
                     <i data-lucide="message-square" class="w-4 h-4"></i>
                     <span id="mobile-unread-badge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-sky-500 text-[10px] font-bold text-white flex items-center justify-center">1</span>
                 </button>
-                <button id="btn-leave-room" type="button" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer">
+                <button id="btn-leave-room" type="button" class="px-3 py-1.5 sm:py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer">
                     <i data-lucide="log-out" class="w-4 h-4"></i>
-                    <span>Leave Room</span>
+                    <span>Leave</span>
                 </button>
             </div>
         </header>
@@ -253,31 +294,32 @@
             <div class="flex-1 flex flex-col min-w-0 bg-surface-950/60">
                 
                 <!-- Dual View Toolbar -->
-                <div class="px-4 py-2.5 border-b border-slate-800/60 flex items-center justify-between text-xs text-slate-400 shrink-0">
+                <div class="px-4 py-2 border-b border-slate-800/60 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 shrink-0">
                     <div class="flex items-center gap-2">
-                        <span class="font-medium text-slate-300">Live Screen Stage</span>
-                        <span class="hidden sm:inline text-slate-600">•</span>
-                        <span class="hidden sm:inline">Both devices can share simultaneously</span>
+                        <span class="font-medium text-slate-300">Dual Screen Stage</span>
+                        <span id="mobile-browser-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px]">
+                            Mobile browser: view-only screen mode, mic & chat active
+                        </span>
                     </div>
-                    <!-- View Mode Switcher (Split / Focus Local / Focus Partner) -->
+                    <!-- View Mode Switcher (Split View / Partner Fullscreen / My Screen) -->
                     <div class="flex items-center bg-surface-900 p-1 rounded-xl border border-slate-800">
-                        <button data-layout="split" class="layout-btn px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-medium transition cursor-pointer">Dual View</button>
-                        <button data-layout="partner" class="layout-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-slate-200 transition cursor-pointer">Partner Focus</button>
-                        <button data-layout="local" class="layout-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-slate-200 transition cursor-pointer">My Focus</button>
+                        <button data-layout="split" class="layout-btn px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-medium transition cursor-pointer">Split View</button>
+                        <button data-layout="partner" class="layout-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-slate-200 transition cursor-pointer">Partner Fullscreen</button>
+                        <button data-layout="local" class="layout-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-slate-200 transition cursor-pointer">My Screen</button>
                     </div>
                 </div>
 
                 <!-- Dual Screen Video Grid -->
                 <div id="screens-grid" class="flex-1 p-3 sm:p-4 grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 overflow-y-auto items-center justify-center">
                     
-                    <!-- SCREEN 1: YOUR SCREEN -->
+                    <!-- SCREEN 1: YOUR SCREEN / CAMERA -->
                     <div id="local-screen-card" class="glass-card rounded-2xl overflow-hidden flex flex-col h-full min-h-[220px] sm:min-h-[300px] relative group border border-slate-800/90">
                         <!-- Top Overlay Badge -->
-                        <div class="absolute top-3 left-3 z-20 flex items-center gap-2 bg-surface-950/80 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-xl">
+                        <div class="absolute top-3 left-3 z-20 flex items-center gap-2 bg-surface-950/85 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-xl">
                             <span id="local-screen-indicator" class="w-2 h-2 rounded-full bg-slate-500"></span>
-                            <span class="text-xs font-semibold text-white">Your Screen</span>
+                            <span id="local-screen-label" class="text-xs font-semibold text-white">Your Screen</span>
                             <!-- Local Mic Mini Visualizer -->
-                            <div id="local-mic-visualizer" class="flex items-end gap-0.5 h-3 ml-1" title="Your Microphone Level">
+                            <div id="local-mic-visualizer" class="flex items-end gap-0.5 h-3 ml-1" title="Your Voice Activity">
                                 <span class="audio-bar w-0.5 h-1 bg-emerald-400 rounded-full"></span>
                                 <span class="audio-bar w-0.5 h-1 bg-emerald-400 rounded-full"></span>
                                 <span class="audio-bar w-0.5 h-1 bg-emerald-400 rounded-full"></span>
@@ -285,7 +327,7 @@
                         </div>
 
                         <!-- Expand Button -->
-                        <button type="button" onclick="setScreenLayout('local')" title="Expand Your Screen" class="absolute top-3 right-3 z-20 p-2 rounded-xl bg-surface-950/80 hover:bg-surface-800 text-slate-300 border border-white/10 opacity-0 group-hover:opacity-100 transition cursor-pointer">
+                        <button type="button" onclick="setScreenLayout('local')" title="Expand My Screen" class="absolute top-3 right-3 z-20 p-2 rounded-xl bg-surface-950/85 hover:bg-surface-800 text-slate-300 border border-white/10 opacity-0 group-hover:opacity-100 transition cursor-pointer">
                             <i data-lucide="maximize-2" class="w-4 h-4"></i>
                         </button>
 
@@ -298,17 +340,22 @@
                                 <i data-lucide="monitor-up" class="w-7 h-7 text-sky-400"></i>
                             </div>
                             <h3 class="text-sm font-semibold text-slate-200">Your Screen is Not Shared</h3>
-                            <p id="screen-support-hint" class="text-xs text-slate-400 max-w-xs mt-1 mb-4">Click "Share My Screen" below to broadcast your screen alongside your partner's.</p>
-                            <button id="btn-share-screen-inline" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold shadow-lg shadow-sky-500/20 transition cursor-pointer">
-                                Share My Screen
-                            </button>
+                            <p id="screen-support-hint" class="text-xs text-slate-400 max-w-xs mt-1 mb-4">Share your screen so both devices can view each other's screens side-by-side.</p>
+                            <div class="flex flex-wrap items-center justify-center gap-2">
+                                <button id="btn-share-screen-inline" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold shadow-lg shadow-sky-500/20 transition cursor-pointer">
+                                    Share My Screen
+                                </button>
+                                <button id="btn-share-camera-inline" type="button" class="hidden px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold shadow-lg shadow-indigo-500/20 transition cursor-pointer">
+                                    Share Camera Instead
+                                </button>
+                            </div>
                         </div>
                     </div>
 
                     <!-- SCREEN 2: PARTNER'S SCREEN -->
                     <div id="partner-screen-card" class="glass-card rounded-2xl overflow-hidden flex flex-col h-full min-h-[220px] sm:min-h-[300px] relative group border border-slate-800/90">
                         <!-- Top Overlay Badge -->
-                        <div class="absolute top-3 left-3 z-20 flex items-center gap-2 bg-surface-950/80 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-xl">
+                        <div class="absolute top-3 left-3 z-20 flex items-center gap-2 bg-surface-950/85 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-xl">
                             <span id="partner-screen-indicator" class="w-2 h-2 rounded-full bg-slate-500"></span>
                             <span class="text-xs font-semibold text-white">Partner's Screen</span>
                             <!-- Partner Audio Visualizer -->
@@ -320,13 +367,13 @@
                         </div>
 
                         <!-- Expand Button -->
-                        <button type="button" onclick="setScreenLayout('partner')" title="Expand Partner's Screen" class="absolute top-3 right-3 z-20 p-2 rounded-xl bg-surface-950/80 hover:bg-surface-800 text-slate-300 border border-white/10 opacity-0 group-hover:opacity-100 transition cursor-pointer">
+                        <button type="button" onclick="setScreenLayout('partner')" title="Expand Partner's Screen" class="absolute top-3 right-3 z-20 p-2 rounded-xl bg-surface-950/85 hover:bg-surface-800 text-slate-300 border border-white/10 opacity-0 group-hover:opacity-100 transition cursor-pointer">
                             <i data-lucide="maximize-2" class="w-4 h-4"></i>
                         </button>
 
                         <!-- Remote Screen Video Element -->
                         <video id="partner-screen-video" autoplay playsinline class="w-full h-full object-contain bg-black hidden"></video>
-                        <!-- Hidden Remote Audio Element (for reliable voice playback) -->
+                        <!-- Hidden Remote Audio Element -->
                         <audio id="partner-audio-element" autoplay playsinline class="hidden"></audio>
 
                         <!-- Empty State Placeholder -->
@@ -334,29 +381,35 @@
                             <div class="w-14 h-14 rounded-2xl bg-surface-800/90 border border-slate-700/60 flex items-center justify-center mb-3">
                                 <i data-lucide="cast" class="w-7 h-7 text-indigo-400"></i>
                             </div>
-                            <h3 id="partner-placeholder-title" class="text-sm font-semibold text-slate-200">Waiting for Partner's Screen</h3>
-                            <p id="partner-placeholder-desc" class="text-xs text-slate-400 max-w-xs mt-1">Once your partner joins with code <span class="font-mono text-sky-400 inline-room-code"></span> and shares their screen, it will appear right here.</p>
+                            <h3 id="partner-placeholder-title" class="text-sm font-semibold text-slate-200">Waiting for Partner to Join</h3>
+                            <p id="partner-placeholder-desc" class="text-xs text-slate-400 max-w-xs mt-1">Share code <span class="font-mono text-sky-400 inline-room-code"></span> or click <strong>Copy Invite Link</strong> above so your partner can connect.</p>
                         </div>
                     </div>
 
                 </div>
 
                 <!-- Bottom Control Dock -->
-                <div class="glass-panel border-t border-slate-800/80 p-3 sm:p-4 flex flex-wrap items-center justify-center gap-3 shrink-0">
+                <div class="glass-panel border-t border-slate-800/80 p-3 sm:p-4 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 shrink-0">
                     <!-- Toggle Microphone Button -->
-                    <button id="btn-toggle-mic" type="button" class="px-4 py-3 rounded-2xl bg-surface-800 hover:bg-surface-700 text-slate-200 border border-slate-700/70 font-medium text-xs sm:text-sm flex items-center gap-2.5 transition cursor-pointer">
+                    <button id="btn-toggle-mic" type="button" class="px-4 py-3 rounded-2xl bg-surface-800 hover:bg-surface-700 text-slate-200 border border-slate-700/70 font-medium text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer">
                         <i id="mic-icon" data-lucide="mic-off" class="w-4 h-4 text-rose-400"></i>
                         <span id="mic-btn-label">Unmute Mic</span>
                     </button>
 
                     <!-- Share / Stop Screen Button -->
-                    <button id="btn-toggle-screen" type="button" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-sky-500/20 flex items-center gap-2.5 transition cursor-pointer">
+                    <button id="btn-toggle-screen" type="button" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-sky-500/20 flex items-center gap-2 transition cursor-pointer">
                         <i id="screen-icon" data-lucide="monitor-up" class="w-4 h-4"></i>
                         <span id="screen-btn-label">Share My Screen</span>
                     </button>
 
-                    <!-- Reconnect P2P Button (Utility for manual recovery if network changes) -->
-                    <button id="btn-reconnect-p2p" type="button" title="Refresh Peer Connection" class="p-3 rounded-2xl bg-surface-800 hover:bg-surface-700 text-slate-300 border border-slate-700/70 transition cursor-pointer">
+                    <!-- Mobile/Fallback Camera Share Button -->
+                    <button id="btn-toggle-camera" type="button" class="hidden px-4 py-3 rounded-2xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 font-medium text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer">
+                        <i id="camera-icon" data-lucide="video" class="w-4 h-4"></i>
+                        <span id="camera-btn-label">Share Camera Instead</span>
+                    </button>
+
+                    <!-- Reconnect P2P Button -->
+                    <button id="btn-reconnect-p2p" type="button" title="Reconnect Media Link (WebRTC)" class="p-3 rounded-2xl bg-surface-800 hover:bg-surface-700 text-slate-300 border border-slate-700/70 transition cursor-pointer">
                         <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -377,9 +430,9 @@
 
                 <!-- Messages Feed -->
                 <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3">
-                    <div class="text-center py-6">
+                    <div class="text-center py-4">
                         <span class="inline-block px-3 py-1 rounded-full bg-surface-800/80 text-[11px] text-slate-400 border border-slate-700/50">
-                            End-to-end room session started. Messages sync in real time.
+                            Private 2-person room chat. Messages sync live.
                         </span>
                     </div>
                 </div>
@@ -391,7 +444,7 @@
                             id="chat-input" 
                             type="text" 
                             autocomplete="off"
-                            placeholder="Type a message..." 
+                            placeholder="Message your partner..." 
                             class="flex-1 bg-surface-950 border border-slate-700/80 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none transition"
                         />
                         <button type="submit" class="p-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white transition cursor-pointer shrink-0">
@@ -415,12 +468,17 @@
             onSnapshot, collection, addDoc, getDocs 
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Initialize Lucide icons
+        // Initialize Lucide Icons
         lucide.createIcons();
 
         // -----------------------------------------------------------------
-        // 1. FIREBASE INITIALIZATION & AUTHENTICATION
+        // 1. UNIQUE DEVICE/TAB PEER ID & FIREBASE INITIALIZATION
         // -----------------------------------------------------------------
+        // Crucial: Generate a unique per-tab/per-device peerId so two devices
+        // or two tabs never collide even if they share an anonymous auth session.
+        const myPeerId = crypto.randomUUID();
+        const STALE_ROOM_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes stale threshold
+
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'duolink-collab-app';
         const firebaseConfig = typeof __firebase_config !== 'undefined' 
             ? JSON.parse(__firebase_config) 
@@ -429,7 +487,7 @@
         let app = null;
         let auth = null;
         let db = null;
-        let currentUserId = null;
+        let isFirebaseReady = false;
 
         // DOM Elements - Lobby
         const lobbyView = document.getElementById('lobby-view');
@@ -437,25 +495,37 @@
         const btnGenerateCode = document.getElementById('btn-generate-code');
         const generatedCodeDisplay = document.getElementById('generated-code-display');
         const btnCopyGenerated = document.getElementById('btn-copy-generated');
+        const btnCopyInviteLobby = document.getElementById('btn-copy-invite-lobby');
         const joinRoomForm = document.getElementById('join-room-form');
         const roomCodeInput = document.getElementById('room-code-input');
         const codeCharCount = document.getElementById('code-char-count');
         const btnJoinRoom = document.getElementById('btn-join-room');
         const authStatusBadge = document.getElementById('auth-status-badge');
 
-        // DOM Elements - Room
+        // DOM Elements - Room & Diagnostics
         const activeRoomCodeEl = document.getElementById('active-room-code');
         const btnCopyActiveCode = document.getElementById('btn-copy-active-code');
-        const partnerStatusPill = document.getElementById('partner-status-pill');
-        const partnerStatusDot = document.getElementById('partner-status-dot');
-        const partnerStatusText = document.getElementById('partner-status-text');
-        const webrtcStatusText = document.getElementById('webrtc-status-text');
+        const btnCopyInviteRoom = document.getElementById('btn-copy-invite-room');
+        const btnToggleDiagnostics = document.getElementById('btn-toggle-diagnostics');
+        const diagnosticsDrawer = document.getElementById('diagnostics-drawer');
+        const diagSummaryDot = document.getElementById('diag-summary-dot');
+        const diagSummaryText = document.getElementById('diag-summary-text');
+        const diagRoleBadge = document.getElementById('diag-role-badge');
+        const diagStep1Dot = document.getElementById('diag-step1-dot');
+        const diagStep1Text = document.getElementById('diag-step1-text');
+        const diagStep2Dot = document.getElementById('diag-step2-dot');
+        const diagStep2Text = document.getElementById('diag-step2-text');
+        const diagStep3Dot = document.getElementById('diag-step3-dot');
+        const diagStep3Text = document.getElementById('diag-step3-text');
+        const diagPeerIdEl = document.getElementById('diag-peer-id');
+        const btnForceResetRoom = document.getElementById('btn-force-reset-room');
         const btnLeaveRoom = document.getElementById('btn-leave-room');
 
         // DOM Elements - Media & Screens
         const localScreenVideo = document.getElementById('local-screen-video');
         const localScreenPlaceholder = document.getElementById('local-screen-placeholder');
         const localScreenIndicator = document.getElementById('local-screen-indicator');
+        const localScreenLabel = document.getElementById('local-screen-label');
         const partnerScreenVideo = document.getElementById('partner-screen-video');
         const partnerScreenPlaceholder = document.getElementById('partner-screen-placeholder');
         const partnerScreenIndicator = document.getElementById('partner-screen-indicator');
@@ -470,6 +540,9 @@
         const btnShareScreenInline = document.getElementById('btn-share-screen-inline');
         const screenIcon = document.getElementById('screen-icon');
         const screenBtnLabel = document.getElementById('screen-btn-label');
+        const btnToggleCamera = document.getElementById('btn-toggle-camera');
+        const btnShareCameraInline = document.getElementById('btn-share-camera-inline');
+        const cameraBtnLabel = document.getElementById('camera-btn-label');
         const btnReconnectP2P = document.getElementById('btn-reconnect-p2p');
 
         // DOM Elements - Chat
@@ -486,20 +559,23 @@
         // -----------------------------------------------------------------
         let roomCode = null;
         let peerRole = null; // 'host' or 'guest'
-        let partnerId = null;
+        let partnerPeerId = null;
         let isPartnerPresent = false;
+        let currentSessionId = null; // Unique handshake session ID per pairing
 
         // WebRTC Objects
         let pc = null;
         let localAudioStream = null;
-        let localScreenStream = null;
+        let localVideoStream = null; // Screen or Camera stream
+        let localVideoMode = null;   // 'screen' or 'camera'
         let isMicActive = false;
-        let isScreenActive = false;
+        let isVideoActive = false;
         let audioSender = null;
-        let screenSender = null;
+        let videoSender = null;
         let makingOffer = false;
         let ignoreOffer = false;
         let isSettingRemoteAnswerPending = false;
+        let pendingIceCandidates = [];
 
         // Audio Context for Visualizers
         let audioContext = null;
@@ -507,25 +583,57 @@
         let remoteAnalyser = null;
         let visualizerAnimId = null;
 
-        // Firestore Listeners Unsubscribe Functions
+        // Timers & Firestore Listeners
+        let heartbeatInterval = null;
         let unsubRoom = null;
-        let unsubSignals = null;
+        let unsubOfferCandidates = null;
+        let unsubAnswerCandidates = null;
         let unsubMessages = null;
-        const processedSignalIds = new Set();
+        const processedCandidateIds = new Set();
         const renderedMessageIds = new Set();
         let unreadCount = 0;
 
-        // Public STUN Servers for NAT Traversal
+        // Public STUN Servers for reliable NAT traversal across devices/networks
         const rtcConfig = {
             iceServers: [
                 { urls: 'stun:stun.l.google.com:19302' },
                 { urls: 'stun:stun1.l.google.com:19302' },
                 { urls: 'stun:stun2.l.google.com:19302' }
-            ]
+            ],
+            iceCandidatePoolSize: 10
         };
 
         // -----------------------------------------------------------------
-        // 3. UTILITY FUNCTIONS (TOASTS, CLIPBOARD, MOBILE DETECTION)
+        // 3. MOBILE / BROWSER CAPABILITY DETECTION & URL QUERY PARSING
+        // -----------------------------------------------------------------
+        const supportsScreenShare = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+        if (!supportsScreenShare) {
+            document.getElementById('mobile-browser-badge').classList.remove('hidden');
+            document.getElementById('screen-support-hint').textContent = 
+                "Mobile browser detected: Screen capture isn't supported here, so you are in view-only screen mode (Mic, Camera & Chat are fully active!).";
+            btnToggleScreen.classList.add('hidden');
+            btnShareScreenInline.classList.add('hidden');
+            btnToggleCamera.classList.remove('hidden');
+            btnShareCameraInline.classList.remove('hidden');
+        }
+
+        // Check URL parameter ?room=12345678 for instant invite link auto-fill
+        const urlParams = new URLSearchParams(window.location.search);
+        const invitedRoomCode = urlParams.get('room');
+        if (invitedRoomCode) {
+            const cleanCode = invitedRoomCode.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 8);
+            if (cleanCode.length === 8) {
+                roomCodeInput.value = cleanCode;
+                generatedCodeDisplay.textContent = cleanCode;
+                generatedCodeDisplay.classList.remove('text-slate-500');
+                generatedCodeDisplay.classList.add('text-sky-400');
+                btnCopyGenerated.disabled = false;
+                btnCopyInviteLobby.disabled = false;
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // 4. UTILITY FUNCTIONS (TOASTS, CLIPBOARD, DIAGNOSTICS)
         // -----------------------------------------------------------------
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
@@ -536,7 +644,7 @@
                 warning: 'bg-surface-800/95 border-amber-500/40 text-amber-200',
                 error: 'bg-surface-800/95 border-rose-500/40 text-rose-200'
             };
-            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl backdrop-blur-md text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl backdrop-blur-md text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
             toast.innerHTML = `<span>${message}</span>`;
             container.appendChild(toast);
             setTimeout(() => {
@@ -545,7 +653,7 @@
             }, 3800);
         }
 
-        function copyTextToClipboard(text) {
+        function copyTextToClipboard(text, label = 'code') {
             const textarea = document.createElement('textarea');
             textarea.value = text;
             textarea.style.position = 'fixed';
@@ -554,29 +662,68 @@
             textarea.select();
             try {
                 document.execCommand('copy');
-                showToast(`Copied code ${text} to clipboard!`, 'success');
+                showToast(`Copied ${label} to clipboard!`, 'success');
             } catch (err) {
-                showToast('Unable to copy automatically. Please select and copy the code.', 'warning');
+                showToast(`Unable to copy automatically. Please copy manually: ${text}`, 'warning');
             }
             document.body.removeChild(textarea);
         }
 
-        // Check browser screen share support (mobile browsers often restrict getDisplayMedia)
-        const supportsScreenShare = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
-        if (!supportsScreenShare) {
-            const hint = document.getElementById('screen-support-hint');
-            if (hint) {
-                hint.textContent = "Screen capture is restricted on this mobile browser, but you can still view your partner's screen, talk via voice, and chat!";
+        function buildInviteUrl(code) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('room', code);
+            return url.toString();
+        }
+
+        function updateDiagnostics({ step2State, step2Msg, step3State, step3Msg }) {
+            if (step2State) {
+                diagStep2Text.textContent = step2Msg;
+                if (step2State === 'connected') {
+                    diagStep2Dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 mt-0.5 shrink-0";
+                    diagStep2Text.className = "text-emerald-400";
+                } else {
+                    diagStep2Dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse mt-0.5 shrink-0";
+                    diagStep2Text.className = "text-amber-300";
+                }
+            }
+            if (step3State) {
+                diagStep3Text.textContent = step3Msg;
+                if (step3State === 'connected') {
+                    diagStep3Dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 mt-0.5 shrink-0";
+                    diagStep3Text.className = "text-emerald-400";
+                    diagSummaryDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+                    diagSummaryText.textContent = "3. Media Link: Connected";
+                } else if (step3State === 'connecting') {
+                    diagStep3Dot.className = "w-2.5 h-2.5 rounded-full bg-sky-400 animate-ping mt-0.5 shrink-0";
+                    diagStep3Text.className = "text-sky-300";
+                    diagSummaryDot.className = "w-2 h-2 rounded-full bg-sky-400 animate-ping";
+                    diagSummaryText.textContent = "3. Media Link: Connecting...";
+                } else {
+                    diagStep3Dot.className = "w-2.5 h-2.5 rounded-full bg-slate-500 mt-0.5 shrink-0";
+                    diagStep3Text.className = "text-slate-400";
+                    diagSummaryDot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
+                    diagSummaryText.textContent = "2. Room & Peer: Waiting for 2nd person";
+                }
             }
         }
 
+        btnToggleDiagnostics.addEventListener('click', (e) => {
+            e.stopPropagation();
+            diagnosticsDrawer.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+            if (!diagnosticsDrawer.contains(e.target) && !btnToggleDiagnostics.contains(e.target)) {
+                diagnosticsDrawer.classList.add('hidden');
+            }
+        });
+
         // -----------------------------------------------------------------
-        // 4. INITIALIZE FIREBASE AUTH ON LOAD
+        // 5. FIREBASE AUTHENTICATION (MUST COMPLETE BEFORE FIRESTORE CALLS)
         // -----------------------------------------------------------------
         async function initAuth() {
             if (!firebaseConfig) {
-                authStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Offline Mode (No Config)`;
-                showToast('Firebase configuration missing. Real-time pairing requires backend config.', 'error');
+                authStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Cloud Config Missing`;
+                showToast('Firebase configuration missing.', 'error');
                 return;
             }
             try {
@@ -590,23 +737,24 @@
                     await signInAnonymously(auth);
                 }
 
-                currentUserId = auth.currentUser?.uid || crypto.randomUUID();
-                authStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Ready to Pair`;
+                isFirebaseReady = true;
+                authStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> 1. Cloud Signaling: Connected`;
+                diagStep1Dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 mt-0.5 shrink-0";
+                diagStep1Text.textContent = "Connected";
                 updateJoinButtonState();
             } catch (err) {
-                console.error("Auth initialization error:", err);
-                authStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Connection Error`;
-                showToast('Failed to connect to signaling server.', 'error');
+                console.error("Firebase Auth error:", err);
+                authStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Signaling Error`;
+                showToast('Failed to connect to Cloud Signaling.', 'error');
             }
         }
 
         initAuth();
 
         // -----------------------------------------------------------------
-        // 5. LOBBY INTERACTIONS (GENERATE & VALIDATE 8-DIGIT CODE)
+        // 6. LOBBY CODE GENERATION & VALIDATION
         // -----------------------------------------------------------------
         function generate8DigitCode() {
-            // Generate clean 8-digit numeric code (easy to read/type across devices)
             const array = new Uint32Array(1);
             crypto.getRandomValues(array);
             const num = (array[0] % 90000000) + 10000000;
@@ -619,8 +767,8 @@
             generatedCodeDisplay.classList.remove('text-slate-500');
             generatedCodeDisplay.classList.add('text-sky-400');
             btnCopyGenerated.disabled = false;
+            btnCopyInviteLobby.disabled = false;
 
-            // Auto-fill input so creator can join right away
             roomCodeInput.value = code;
             updateJoinButtonState();
             showToast(`Generated 8-digit code: ${code}`, 'info');
@@ -628,8 +776,15 @@
 
         btnCopyGenerated.addEventListener('click', () => {
             const code = generatedCodeDisplay.textContent.trim();
-            if (code && code.length === 8 && !code.includes('•')) {
-                copyTextToClipboard(code);
+            if (code.length === 8 && !code.includes('•')) {
+                copyTextToClipboard(code, `code ${code}`);
+            }
+        });
+
+        btnCopyInviteLobby.addEventListener('click', () => {
+            const code = generatedCodeDisplay.textContent.trim();
+            if (code.length === 8 && !code.includes('•')) {
+                copyTextToClipboard(buildInviteUrl(code), 'invite link');
             }
         });
 
@@ -637,17 +792,29 @@
             const val = roomCodeInput.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
             roomCodeInput.value = val;
             codeCharCount.textContent = `${val.length} / 8 characters`;
-            btnJoinRoom.disabled = !(val.length === 8 && currentUserId);
+            btnJoinRoom.disabled = !(val.length === 8 && isFirebaseReady);
         }
 
         roomCodeInput.addEventListener('input', updateJoinButtonState);
+        updateJoinButtonState();
 
         // -----------------------------------------------------------------
-        // 6. JOIN ROOM & PRESENCE MANAGEMENT (FIRESTORE)
+        // 7. DETERMINISTIC HOST / GUEST JOIN & STALE ROOM CLEANUP
         // -----------------------------------------------------------------
+        async function clearSubcollection(colRef) {
+            try {
+                const snap = await getDocs(colRef);
+                const deletes = [];
+                snap.forEach((d) => deletes.push(deleteDoc(d.ref)));
+                await Promise.all(deletes);
+            } catch (e) {
+                console.warn("Subcollection cleanup warning:", e);
+            }
+        }
+
         joinRoomForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!currentUserId || !db) return;
+            if (!isFirebaseReady || !db) return;
 
             const code = roomCodeInput.value.trim().toUpperCase();
             if (code.length !== 8) {
@@ -656,120 +823,238 @@
             }
 
             btnJoinRoom.disabled = true;
-            btnJoinRoom.innerHTML = `<span>Joining Room...</span>`;
+            btnJoinRoom.innerHTML = `<span>Connecting to Room ${code}...</span>`;
 
             try {
-                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'duolink_rooms', code);
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+                const offerCandidatesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${code}_offerCandidates`);
+                const answerCandidatesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${code}_answerCandidates`);
+
                 const roomSnap = await getDoc(roomRef);
+                const now = Date.now();
+
+                let shouldCreateFreshHost = false;
 
                 if (!roomSnap.exists()) {
-                    // Create new room as Host
-                    peerRole = 'host';
-                    await setDoc(roomRef, {
-                        code: code,
-                        hostId: currentUserId,
-                        guestId: null,
-                        hostScreenActive: false,
-                        guestScreenActive: false,
-                        createdAt: Date.now(),
-                        updatedAt: Date.now()
-                    });
+                    shouldCreateFreshHost = true;
                 } else {
                     const data = roomSnap.data();
-                    if (!data.hostId || data.hostId === currentUserId) {
-                        peerRole = 'host';
-                        await updateDoc(roomRef, {
-                            hostId: currentUserId,
-                            updatedAt: Date.now()
-                        });
-                    } else if (!data.guestId || data.guestId === currentUserId) {
+                    const hostLastSeen = data.hostLastSeen || data.lastSeen || 0;
+                    const guestLastSeen = data.guestLastSeen || 0;
+                    const isHostStale = !data.hostPeerId || (now - hostLastSeen > STALE_ROOM_TIMEOUT_MS);
+                    const isGuestStale = !data.guestPeerId || (now - guestLastSeen > STALE_ROOM_TIMEOUT_MS);
+
+                    if (isHostStale && isGuestStale) {
+                        // Room is stale (>2 minutes inactive) or empty -> reset cleanly as new Host
+                        shouldCreateFreshHost = true;
+                    } else if (isHostStale && !isGuestStale) {
+                        // Promote existing active guest or take over empty host slot cleanly
+                        shouldCreateFreshHost = true;
+                    } else if (!isHostStale && isGuestStale) {
+                        // Active Host is waiting -> Join as Guest!
                         peerRole = 'guest';
+                        partnerPeerId = data.hostPeerId;
+                        currentSessionId = data.sessionId || crypto.randomUUID();
+
+                        // Clear stale ICE candidates before starting fresh handshake
+                        await clearSubcollection(offerCandidatesCol);
+                        await clearSubcollection(answerCandidatesCol);
+
                         await updateDoc(roomRef, {
-                            guestId: currentUserId,
-                            updatedAt: Date.now()
+                            guestPeerId: myPeerId,
+                            guestLastSeen: now,
+                            guestVideoActive: false,
+                            offer: null,
+                            answer: null,
+                            sessionId: currentSessionId,
+                            lastSeen: now
                         });
                     } else {
-                        // Room already has 2 active participants
-                        showToast('This room already has 2 people connected.', 'error');
-                        btnJoinRoom.disabled = false;
-                        btnJoinRoom.innerHTML = `<span>Join Room</span><i data-lucide="arrow-right" class="w-5 h-5"></i>`;
-                        lucide.createIcons();
+                        // Both Host and Guest are actively connected within the last 2 minutes
+                        showToast('Room is currently full (2 active devices). Generate a new 8-digit code.', 'error');
+                        resetJoinButton();
                         return;
                     }
                 }
 
+                if (shouldCreateFreshHost) {
+                    peerRole = 'host';
+                    partnerPeerId = null;
+                    currentSessionId = crypto.randomUUID();
+
+                    await clearSubcollection(offerCandidatesCol);
+                    await clearSubcollection(answerCandidatesCol);
+
+                    await setDoc(roomRef, {
+                        code: code,
+                        sessionId: currentSessionId,
+                        hostPeerId: myPeerId,
+                        hostLastSeen: now,
+                        hostVideoActive: false,
+                        guestPeerId: null,
+                        guestLastSeen: 0,
+                        guestVideoActive: false,
+                        offer: null,
+                        answer: null,
+                        lastSeen: now
+                    });
+                }
+
                 roomCode = code;
                 enterRoomUI();
+                startRoomHeartbeat();
                 setupWebRTCPeerConnection();
                 subscribeToRoomAndSignaling();
 
             } catch (err) {
-                console.error("Error joining room:", err);
-                showToast('Could not join room. Please check your connection.', 'error');
-                btnJoinRoom.disabled = false;
-                btnJoinRoom.innerHTML = `<span>Join Room</span><i data-lucide="arrow-right" class="w-5 h-5"></i>`;
-                lucide.createIcons();
+                console.error("Join room error:", err);
+                showToast('Error joining room. Please try again.', 'error');
+                resetJoinButton();
             }
         });
+
+        function resetJoinButton() {
+            btnJoinRoom.disabled = false;
+            btnJoinRoom.innerHTML = `<span>Join Room</span><i data-lucide="arrow-right" class="w-5 h-5"></i>`;
+            lucide.createIcons();
+        }
 
         function enterRoomUI() {
             lobbyView.classList.add('hidden');
             roomView.classList.remove('hidden');
             activeRoomCodeEl.textContent = roomCode;
+            diagRoleBadge.textContent = `Role: ${peerRole.toUpperCase()}`;
+            diagPeerIdEl.textContent = `Peer ID: ${myPeerId.slice(0, 8)}`;
             document.querySelectorAll('.inline-room-code').forEach(el => el.textContent = roomCode);
-            showToast(`Joined Room ${roomCode} as ${peerRole === 'host' ? 'Host' : 'Partner'}`, 'success');
+
+            if (peerRole === 'host') {
+                updateDiagnostics({
+                    step2State: 'waiting',
+                    step2Msg: 'Waiting for 2nd person',
+                    step3State: 'standby',
+                    step3Msg: 'Standby (Waiting for partner)'
+                });
+            } else {
+                updateDiagnostics({
+                    step2State: 'connected',
+                    step2Msg: 'Partner Joined (Connected to Host)',
+                    step3State: 'connecting',
+                    step3Msg: 'Connecting WebRTC...'
+                });
+            }
+
+            showToast(`Joined Room ${roomCode} as ${peerRole === 'host' ? 'Host' : 'Guest'}`, 'success');
         }
 
+        // Keep room alive with a 15-second heartbeat so active sessions never go stale
+        function startRoomHeartbeat() {
+            if (heartbeatInterval) clearInterval(heartbeatInterval);
+            heartbeatInterval = setInterval(async () => {
+                if (!db || !roomCode || !peerRole) return;
+                try {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+                    const now = Date.now();
+                    const updatePayload = peerRole === 'host'
+                        ? { hostLastSeen: now, lastSeen: now }
+                        : { guestLastSeen: now, lastSeen: now };
+                    await updateDoc(roomRef, updatePayload);
+                } catch (err) {
+                    console.warn("Heartbeat update failed:", err);
+                }
+            }, 15000);
+        }
+
+        // Manual Reset Room button inside Diagnostics Drawer
+        btnForceResetRoom.addEventListener('click', async () => {
+            if (!db || !roomCode) return;
+            try {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+                await deleteDoc(roomRef);
+                showToast('Room slot reset. Rejoining fresh...', 'info');
+                const codeToRejoin = roomCode;
+                await leaveRoom(false);
+                roomCodeInput.value = codeToRejoin;
+                updateJoinButtonState();
+            } catch (err) {
+                showToast('Could not reset room.', 'error');
+            }
+        });
+
         // -----------------------------------------------------------------
-        // 7. REAL-TIME ROOM PRESENCE, SIGNALING & CHAT LISTENERS
+        // 8. REAL-TIME ROOM SIGNALING, HANDSHAKE & CHAT LISTENERS
         // -----------------------------------------------------------------
         function subscribeToRoomAndSignaling() {
-            if (!db || !roomCode || !currentUserId) return;
+            if (!db || !roomCode) return;
 
-            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'duolink_rooms', roomCode);
-            const signalsCol = collection(db, 'artifacts', appId, 'public', 'data', `duolink_signals_${roomCode}`);
-            const messagesCol = collection(db, 'artifacts', appId, 'public', 'data', `duolink_chat_${roomCode}`);
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+            const offerCandidatesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${roomCode}_offerCandidates`);
+            const answerCandidatesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${roomCode}_answerCandidates`);
+            const messagesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${roomCode}_messages`);
 
-            // A. Watch Room Document for Partner Presence & Screen Share Status
-            unsubRoom = onSnapshot(roomRef, (snapshot) => {
+            // A. Watch Room Document for Presence, SDP Offer/Answer, and Video Status
+            unsubRoom = onSnapshot(roomRef, async (snapshot) => {
                 if (!snapshot.exists()) return;
                 const data = snapshot.data();
+                const now = Date.now();
 
-                const otherId = peerRole === 'host' ? data.guestId : data.hostId;
-                const otherScreenActive = peerRole === 'host' ? data.guestScreenActive : data.hostScreenActive;
+                const otherPeerId = peerRole === 'host' ? data.guestPeerId : data.hostPeerId;
+                const otherLastSeen = peerRole === 'host' ? (data.guestLastSeen || 0) : (data.hostLastSeen || 0);
+                const otherVideoActive = peerRole === 'host' ? data.guestVideoActive : data.hostVideoActive;
 
-                if (otherId && otherId !== currentUserId) {
-                    const justJoined = !isPartnerPresent || partnerId !== otherId;
-                    partnerId = otherId;
+                const partnerIsActive = otherPeerId && otherPeerId !== myPeerId && (now - otherLastSeen < STALE_ROOM_TIMEOUT_MS);
+
+                if (partnerIsActive) {
+                    const justJoined = !isPartnerPresent || partnerPeerId !== otherPeerId;
+                    partnerPeerId = otherPeerId;
                     isPartnerPresent = true;
 
-                    // Update UI to Partner Connected
-                    partnerStatusPill.className = "flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-medium";
-                    partnerStatusDot.className = "w-2 h-2 rounded-full bg-emerald-400";
-                    partnerStatusText.textContent = "Partner Connected";
+                    updateDiagnostics({
+                        step2State: 'connected',
+                        step2Msg: 'Partner Joined'
+                    });
 
                     if (justJoined) {
-                        showToast('Partner joined the room!', 'success');
-                        // Host initiates WebRTC negotiation when Guest arrives
+                        showToast('Partner joined the room! Establishing media link...', 'success');
                         if (peerRole === 'host') {
-                            initiateWebRTCOffer();
+                            // Host creates initial SDP offer as soon as Guest joins
+                            await createAndSendOffer();
                         }
                     }
                 } else {
                     if (isPartnerPresent) {
-                        showToast('Partner left the room.', 'warning');
+                        showToast('Partner disconnected from the room.', 'warning');
                         resetPartnerMediaUI();
                     }
-                    partnerId = null;
+                    partnerPeerId = null;
                     isPartnerPresent = false;
-
-                    partnerStatusPill.className = "flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium";
-                    partnerStatusDot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
-                    partnerStatusText.textContent = "Waiting for partner to enter code...";
+                    updateDiagnostics({
+                        step2State: 'waiting',
+                        step2Msg: 'Waiting for 2nd person',
+                        step3State: 'standby',
+                        step3Msg: 'Standby'
+                    });
                 }
 
-                // Sync Partner Screen Placeholder State
-                if (otherScreenActive) {
+                // Handle Incoming SDP Offer (Guest receives Offer from Host, or renegotiation)
+                if (data.offer && data.offer.senderId !== myPeerId && data.offer.sdp) {
+                    const currentRemoteDesc = pc?.remoteDescription;
+                    const isNewOffer = !currentRemoteDesc || currentRemoteDesc.sdp !== data.offer.sdp;
+                    if (isNewOffer && pc) {
+                        await handleIncomingOffer(data.offer);
+                    }
+                }
+
+                // Handle Incoming SDP Answer (Host receives Answer from Guest)
+                if (data.answer && data.answer.senderId !== myPeerId && data.answer.sdp) {
+                    const currentRemoteDesc = pc?.remoteDescription;
+                    const isNewAnswer = !currentRemoteDesc || currentRemoteDesc.sdp !== data.answer.sdp;
+                    if (isNewAnswer && pc && pc.signalingState === 'have-local-offer') {
+                        await handleIncomingAnswer(data.answer);
+                    }
+                }
+
+                // Update Partner Screen Placeholder UI
+                if (otherVideoActive) {
                     partnerScreenIndicator.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
                     if (partnerScreenVideo.srcObject) {
                         partnerScreenVideo.classList.remove('hidden');
@@ -780,32 +1065,42 @@
                     partnerScreenVideo.classList.add('hidden');
                     partnerScreenPlaceholder.classList.remove('hidden');
                     partnerPlaceholderTitle.textContent = isPartnerPresent 
-                        ? "Partner Connected (Screen Not Shared)" 
-                        : "Waiting for Partner's Screen";
+                        ? "Partner Connected (Screen Not Shared Yet)" 
+                        : "Waiting for Partner to Join";
                 }
             }, (error) => {
                 console.error("Room snapshot error:", error);
             });
 
-            // B. Watch WebRTC Signaling Collection (SDP Offers, Answers, ICE Candidates)
-            unsubSignals = onSnapshot(signalsCol, (snapshot) => {
+            // B. Listen for Offer ICE Candidates (Guest listens to Host's ICE candidates)
+            unsubOfferCandidates = onSnapshot(offerCandidatesCol, (snapshot) => {
                 snapshot.docChanges().forEach(async (change) => {
                     if (change.type !== 'added') return;
-                    const docId = change.doc.id;
-                    if (processedSignalIds.has(docId)) return;
-                    processedSignalIds.add(docId);
+                    const id = change.doc.id;
+                    if (processedCandidateIds.has(id)) return;
+                    processedCandidateIds.add(id);
 
-                    const signal = change.doc.data();
-                    // Ignore signals sent by self
-                    if (signal.senderId === currentUserId) return;
-
-                    await handleIncomingSignal(signal);
+                    const data = change.doc.data();
+                    if (data.senderId === myPeerId || !data.candidate) return;
+                    await addRemoteIceCandidate(data.candidate);
                 });
-            }, (error) => {
-                console.error("Signals snapshot error:", error);
-            });
+            }, (error) => console.error("Offer candidates error:", error));
 
-            // C. Watch Real-Time Chat Messages
+            // C. Listen for Answer ICE Candidates (Host listens to Guest's ICE candidates)
+            unsubAnswerCandidates = onSnapshot(answerCandidatesCol, (snapshot) => {
+                snapshot.docChanges().forEach(async (change) => {
+                    if (change.type !== 'added') return;
+                    const id = change.doc.id;
+                    if (processedCandidateIds.has(id)) return;
+                    processedCandidateIds.add(id);
+
+                    const data = change.doc.data();
+                    if (data.senderId === myPeerId || !data.candidate) return;
+                    await addRemoteIceCandidate(data.candidate);
+                });
+            }, (error) => console.error("Answer candidates error:", error));
+
+            // D. Listen for Real-Time Chat Messages
             unsubMessages = onSnapshot(messagesCol, (snapshot) => {
                 const newMsgs = [];
                 snapshot.docChanges().forEach((change) => {
@@ -817,81 +1112,82 @@
                         }
                     }
                 });
-
-                // Sort in memory by timestamp (Rule 2 compliance)
                 newMsgs.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
                 newMsgs.forEach(renderChatMessage);
-            }, (error) => {
-                console.error("Chat snapshot error:", error);
-            });
+            }, (error) => console.error("Chat messages error:", error));
         }
 
         // -----------------------------------------------------------------
-        // 8. WEBRTC PEER CONNECTION & PERFECT NEGOTIATION
+        // 9. WEBRTC PEER CONNECTION & BIDIRECTIONAL MEDIA TRANSCEIVERS
         // -----------------------------------------------------------------
         function setupWebRTCPeerConnection() {
             if (pc) {
                 pc.close();
             }
+            pendingIceCandidates = [];
             pc = new RTCPeerConnection(rtcConfig);
 
-            // Create transceivers upfront so audio + screen video slots always exist
-            // even before a user turns on their mic or shares their screen
+            // Set up bidirectional transceivers upfront so Microphone & Screen/Camera
+            // can be toggled on/off at any point without breaking tracks.
             if (localAudioStream) {
                 const track = localAudioStream.getAudioTracks()[0];
                 audioSender = pc.addTrack(track, localAudioStream);
             } else {
-                const transceiver = pc.addTransceiver('audio', { direction: 'sendrecv' });
-                audioSender = transceiver.sender;
+                const audioTransceiver = pc.addTransceiver('audio', { direction: 'sendrecv' });
+                audioSender = audioTransceiver.sender;
             }
 
-            if (localScreenStream) {
-                const track = localScreenStream.getVideoTracks()[0];
-                screenSender = pc.addTrack(track, localScreenStream);
+            if (localVideoStream) {
+                const track = localVideoStream.getVideoTracks()[0];
+                videoSender = pc.addTrack(track, localVideoStream);
             } else {
-                const transceiver = pc.addTransceiver('video', { direction: 'sendrecv' });
-                screenSender = transceiver.sender;
+                const videoTransceiver = pc.addTransceiver('video', { direction: 'sendrecv' });
+                videoSender = videoTransceiver.sender;
             }
 
-            // Send ICE candidates via Firestore
+            // Gather & store ICE candidates into role-specific subcollection
             pc.onicecandidate = async ({ candidate }) => {
                 if (!candidate || !roomCode || !db) return;
                 try {
-                    const signalsCol = collection(db, 'artifacts', appId, 'public', 'data', `duolink_signals_${roomCode}`);
-                    await addDoc(signalsCol, {
-                        type: 'ice-candidate',
-                        senderId: currentUserId,
+                    const colName = peerRole === 'host'
+                        ? `rooms_${roomCode}_offerCandidates`
+                        : `rooms_${roomCode}_answerCandidates`;
+                    const targetCol = collection(db, 'artifacts', appId, 'public', 'data', colName);
+                    await addDoc(targetCol, {
+                        senderId: myPeerId,
                         candidate: candidate.toJSON(),
                         timestamp: Date.now()
                     });
                 } catch (err) {
-                    console.error("Failed to send ICE candidate:", err);
+                    console.error("Failed to write ICE candidate:", err);
                 }
             };
 
-            // Handle Negotiation Needed (when adding/removing mic or screen tracks)
-            pc.onnegotiationneeded = async () => {
-                if (!isPartnerPresent) return;
-                await initiateWebRTCOffer();
-            };
-
-            // Monitor Connection State
+            // Track WebRTC Connection State
             pc.onconnectionstatechange = () => {
                 const state = pc.connectionState;
                 if (state === 'connected') {
-                    webrtcStatusText.textContent = 'WebRTC P2P Active';
-                    webrtcStatusText.parentElement.classList.replace('text-slate-300', 'text-emerald-300');
+                    updateDiagnostics({
+                        step3State: 'connected',
+                        step3Msg: 'Connected (P2P Audio & Video Ready)'
+                    });
                 } else if (state === 'connecting') {
-                    webrtcStatusText.textContent = 'Linking P2P...';
+                    updateDiagnostics({
+                        step3State: 'connecting',
+                        step3Msg: 'Connecting (Exchanging ICE Candidates...)'
+                    });
                 } else if (state === 'disconnected' || state === 'failed') {
-                    webrtcStatusText.textContent = 'Reconnecting P2P...';
+                    updateDiagnostics({
+                        step3State: 'connecting',
+                        step3Msg: 'Reconnecting Media Link...'
+                    });
                     if (peerRole === 'host' && isPartnerPresent) {
-                        initiateWebRTCOffer(true);
+                        createAndSendOffer(true);
                     }
                 }
             };
 
-            // Receive Partner's Audio & Screen Tracks
+            // Receive Partner's Audio & Screen/Camera Video Tracks
             pc.ontrack = (event) => {
                 const track = event.track;
                 const stream = event.streams[0] || new MediaStream([track]);
@@ -918,68 +1214,116 @@
             };
         }
 
-        async function initiateWebRTCOffer(iceRestart = false) {
-            if (!pc || !db || !roomCode) return;
+        async function createAndSendOffer(iceRestart = false) {
+            if (!pc || !db || !roomCode || makingOffer) return;
             try {
                 makingOffer = true;
+                updateDiagnostics({
+                    step3State: 'connecting',
+                    step3Msg: 'Connecting (Sending Offer...)'
+                });
+
                 const offer = await pc.createOffer({ iceRestart });
                 await pc.setLocalDescription(offer);
 
-                const signalsCol = collection(db, 'artifacts', appId, 'public', 'data', `duolink_signals_${roomCode}`);
-                await addDoc(signalsCol, {
-                    type: 'sdp-offer',
-                    senderId: currentUserId,
-                    sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp },
-                    timestamp: Date.now()
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+                await updateDoc(roomRef, {
+                    offer: {
+                        type: pc.localDescription.type,
+                        sdp: pc.localDescription.sdp,
+                        senderId: myPeerId,
+                        timestamp: Date.now()
+                    }
                 });
             } catch (err) {
-                console.error("Error creating WebRTC offer:", err);
+                console.error("Error creating SDP offer:", err);
             } finally {
                 makingOffer = false;
             }
         }
 
-        async function handleIncomingSignal(signal) {
-            if (!pc) return;
-            const polite = peerRole === 'guest'; // Guest yields on glare collisions
-
+        async function handleIncomingOffer(offerData) {
+            if (!pc || !db || !roomCode) return;
             try {
-                if (signal.type === 'sdp-offer') {
-                    const readyForOffer = !makingOffer && (pc.signalingState === 'stable' || isSettingRemoteAnswerPending);
-                    const offerCollision = !readyForOffer;
-                    ignoreOffer = !polite && offerCollision;
-                    if (ignoreOffer) return;
+                updateDiagnostics({
+                    step3State: 'connecting',
+                    step3Msg: 'Connecting (Answering Offer...)'
+                });
 
-                    await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
-                    const answer = await pc.createAnswer();
-                    await pc.setLocalDescription(answer);
+                await pc.setRemoteDescription(new RTCSessionDescription({
+                    type: offerData.type,
+                    sdp: offerData.sdp
+                }));
 
-                    const signalsCol = collection(db, 'artifacts', appId, 'public', 'data', `duolink_signals_${roomCode}`);
-                    await addDoc(signalsCol, {
-                        type: 'sdp-answer',
-                        senderId: currentUserId,
-                        sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp },
+                await flushPendingIceCandidates();
+
+                const answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
+
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+                await updateDoc(roomRef, {
+                    answer: {
+                        type: pc.localDescription.type,
+                        sdp: pc.localDescription.sdp,
+                        senderId: myPeerId,
                         timestamp: Date.now()
-                    });
-                } else if (signal.type === 'sdp-answer') {
-                    isSettingRemoteAnswerPending = true;
-                    await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
-                    isSettingRemoteAnswerPending = false;
-                } else if (signal.type === 'ice-candidate' && signal.candidate) {
-                    try {
-                        await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
-                    } catch (err) {
-                        if (!ignoreOffer) throw err;
                     }
-                }
+                });
             } catch (err) {
-                console.error("Signaling handling error:", err);
+                console.error("Error handling incoming SDP offer:", err);
+            }
+        }
+
+        async function handleIncomingAnswer(answerData) {
+            if (!pc) return;
+            try {
+                isSettingRemoteAnswerPending = true;
+                await pc.setRemoteDescription(new RTCSessionDescription({
+                    type: answerData.type,
+                    sdp: answerData.sdp
+                }));
+                isSettingRemoteAnswerPending = false;
+                await flushPendingIceCandidates();
+            } catch (err) {
+                console.error("Error handling incoming SDP answer:", err);
                 isSettingRemoteAnswerPending = false;
             }
         }
 
+        async function addRemoteIceCandidate(candidateObj) {
+            if (!pc) return;
+            const iceCandidate = new RTCIceCandidate(candidateObj);
+            if (!pc.remoteDescription || !pc.remoteDescription.type) {
+                pendingIceCandidates.push(iceCandidate);
+                return;
+            }
+            try {
+                await pc.addIceCandidate(iceCandidate);
+            } catch (err) {
+                console.warn("ICE candidate add warning:", err);
+            }
+        }
+
+        async function flushPendingIceCandidates() {
+            if (!pc || !pc.remoteDescription) return;
+            while (pendingIceCandidates.length > 0) {
+                const candidate = pendingIceCandidates.shift();
+                try {
+                    await pc.addIceCandidate(candidate);
+                } catch (err) {
+                    console.warn("Buffered ICE candidate warning:", err);
+                }
+            }
+        }
+
+        // Trigger renegotiation cleanly whenever either user toggles Mic or Screen/Camera
+        async function renegotiateMedia() {
+            if (!isPartnerPresent || !pc) return;
+            await createAndSendOffer(false);
+        }
+
         // -----------------------------------------------------------------
-        // 9. VOICE MICROPHONE TOGGLE & AUDIO VISUALIZERS
+        // 10. LIVE VOICE MICROPHONE & AUDIO VISUALIZERS
         // -----------------------------------------------------------------
         btnToggleMic.addEventListener('click', async () => {
             if (!isMicActive) {
@@ -1004,15 +1348,12 @@
                     setupLocalAudioVisualizer(localAudioStream);
                     showToast('Microphone unmuted. Your voice is live.', 'success');
 
-                    if (isPartnerPresent) {
-                        await initiateWebRTCOffer();
-                    }
+                    await renegotiateMedia();
                 } catch (err) {
-                    console.error("Microphone access error:", err);
+                    console.error("Microphone error:", err);
                     showToast('Microphone permission denied or unavailable.', 'error');
                 }
             } else {
-                // Mute & stop microphone track
                 if (localAudioStream) {
                     localAudioStream.getTracks().forEach(t => t.stop());
                     localAudioStream = null;
@@ -1029,12 +1370,12 @@
 
         function updateMicButtonUI() {
             if (isMicActive) {
-                btnToggleMic.className = "px-4 py-3 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-medium text-xs sm:text-sm flex items-center gap-2.5 transition cursor-pointer";
+                btnToggleMic.className = "px-4 py-3 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-medium text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer";
                 micIcon.setAttribute('data-lucide', 'mic');
                 micIcon.className = "w-4 h-4 text-emerald-400";
                 micBtnLabel.textContent = "Mute Mic";
             } else {
-                btnToggleMic.className = "px-4 py-3 rounded-2xl bg-surface-800 hover:bg-surface-700 text-slate-200 border border-slate-700/70 font-medium text-xs sm:text-sm flex items-center gap-2.5 transition cursor-pointer";
+                btnToggleMic.className = "px-4 py-3 rounded-2xl bg-surface-800 hover:bg-surface-700 text-slate-200 border border-slate-700/70 font-medium text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer";
                 micIcon.setAttribute('data-lucide', 'mic-off');
                 micIcon.className = "w-4 h-4 text-rose-400";
                 micBtnLabel.textContent = "Unmute Mic";
@@ -1107,119 +1448,139 @@
         }
 
         // -----------------------------------------------------------------
-        // 10. SIMULTANEOUS SCREEN SHARING (LOCAL & REMOTE)
+        // 11. DUAL SCREEN SHARING & MOBILE CAMERA FALLBACK
         // -----------------------------------------------------------------
-        async function toggleScreenShare() {
-            if (!isScreenActive) {
-                if (!supportsScreenShare) {
-                    showToast('Screen sharing is not supported on this mobile browser. You can still view your partner\'s screen!', 'warning');
-                    return;
-                }
-                try {
-                    localScreenStream = await navigator.mediaDevices.getDisplayMedia({
-                        video: {
-                            cursor: 'always',
-                            frameRate: { ideal: 30, max: 60 }
-                        },
+        async function startVideoStream(mode) {
+            if (isVideoActive) {
+                await stopVideoStream();
+            }
+
+            try {
+                if (mode === 'screen') {
+                    if (!supportsScreenShare) {
+                        showToast('Screen capture is not supported on this mobile browser. Try "Share Camera Instead".', 'warning');
+                        return;
+                    }
+                    localVideoStream = await navigator.mediaDevices.getDisplayMedia({
+                        video: { cursor: 'always', frameRate: { ideal: 30, max: 60 } },
                         audio: false
                     });
-
-                    const videoTrack = localScreenStream.getVideoTracks()[0];
-                    videoTrack.onended = () => {
-                        stopScreenShare();
-                    };
-
-                    // Display in "Your Screen" slot
-                    localScreenVideo.srcObject = localScreenStream;
-                    localScreenVideo.classList.remove('hidden');
-                    localScreenPlaceholder.classList.add('hidden');
-                    localScreenIndicator.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
-
-                    // Attach to WebRTC sender
-                    if (screenSender) {
-                        await screenSender.replaceTrack(videoTrack);
-                    } else if (pc) {
-                        screenSender = pc.addTrack(videoTrack, localScreenStream);
-                    }
-
-                    isScreenActive = true;
-                    updateScreenButtonUI();
-                    await updateRoomScreenFlag(true);
-                    showToast('Your screen is now live in the room!', 'success');
-
-                    if (isPartnerPresent) {
-                        await initiateWebRTCOffer();
-                    }
-                } catch (err) {
-                    if (err.name !== 'NotAllowedError') {
-                        console.error("Screen share error:", err);
-                        showToast('Could not start screen sharing.', 'error');
-                    }
+                } else {
+                    localVideoStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+                        audio: false
+                    });
                 }
-            } else {
-                await stopScreenShare();
+
+                const videoTrack = localVideoStream.getVideoTracks()[0];
+                videoTrack.onended = () => {
+                    stopVideoStream();
+                };
+
+                localScreenVideo.srcObject = localVideoStream;
+                localScreenVideo.classList.remove('hidden');
+                localScreenPlaceholder.classList.add('hidden');
+                localScreenIndicator.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
+                localScreenLabel.textContent = mode === 'screen' ? 'Your Screen' : 'Your Camera';
+
+                if (videoSender) {
+                    await videoSender.replaceTrack(videoTrack);
+                } else if (pc) {
+                    videoSender = pc.addTrack(videoTrack, localVideoStream);
+                }
+
+                isVideoActive = true;
+                localVideoMode = mode;
+                updateVideoButtonsUI();
+                await updateRoomVideoFlag(true);
+                showToast(mode === 'screen' ? 'Your screen is now live!' : 'Your camera stream is now live!', 'success');
+
+                await renegotiateMedia();
+            } catch (err) {
+                if (err.name !== 'NotAllowedError') {
+                    console.error("Video share error:", err);
+                    showToast('Could not start video stream.', 'error');
+                }
             }
         }
 
-        async function stopScreenShare() {
-            if (localScreenStream) {
-                localScreenStream.getTracks().forEach(t => t.stop());
-                localScreenStream = null;
+        async function stopVideoStream() {
+            if (localVideoStream) {
+                localVideoStream.getTracks().forEach(t => t.stop());
+                localVideoStream = null;
             }
-            if (screenSender) {
-                await screenSender.replaceTrack(null);
+            if (videoSender) {
+                await videoSender.replaceTrack(null);
             }
             localScreenVideo.srcObject = null;
             localScreenVideo.classList.add('hidden');
             localScreenPlaceholder.classList.remove('hidden');
             localScreenIndicator.className = "w-2 h-2 rounded-full bg-slate-500";
+            localScreenLabel.textContent = 'Your Screen';
 
-            isScreenActive = false;
-            updateScreenButtonUI();
-            await updateRoomScreenFlag(false);
-            showToast('Stopped sharing your screen.', 'info');
+            isVideoActive = false;
+            localVideoMode = null;
+            updateVideoButtonsUI();
+            await updateRoomVideoFlag(false);
         }
 
-        async function updateRoomScreenFlag(active) {
+        async function updateRoomVideoFlag(active) {
             if (!db || !roomCode || !peerRole) return;
             try {
-                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'duolink_rooms', roomCode);
-                const field = peerRole === 'host' ? 'hostScreenActive' : 'guestScreenActive';
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+                const field = peerRole === 'host' ? 'hostVideoActive' : 'guestVideoActive';
                 await updateDoc(roomRef, {
                     [field]: active,
-                    updatedAt: Date.now()
+                    lastSeen: Date.now()
                 });
             } catch (err) {
-                console.error("Failed to update screen status flag:", err);
+                console.warn("Video flag update failed:", err);
             }
         }
 
-        function updateScreenButtonUI() {
-            if (isScreenActive) {
-                btnToggleScreen.className = "px-5 py-3 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-semibold text-xs sm:text-sm flex items-center gap-2.5 transition cursor-pointer";
+        function updateVideoButtonsUI() {
+            if (isVideoActive && localVideoMode === 'screen') {
+                btnToggleScreen.className = "px-5 py-3 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-semibold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer";
                 screenIcon.setAttribute('data-lucide', 'monitor-off');
                 screenBtnLabel.textContent = "Stop Sharing";
             } else {
-                btnToggleScreen.className = "px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-sky-500/20 flex items-center gap-2.5 transition cursor-pointer";
+                btnToggleScreen.className = "px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-sky-500/20 flex items-center gap-2 transition cursor-pointer";
                 screenIcon.setAttribute('data-lucide', 'monitor-up');
                 screenBtnLabel.textContent = "Share My Screen";
+            }
+
+            if (isVideoActive && localVideoMode === 'camera') {
+                btnToggleCamera.className = "px-4 py-3 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-medium text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer";
+                cameraBtnLabel.textContent = "Stop Camera";
+            } else {
+                btnToggleCamera.className = "px-4 py-3 rounded-2xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 font-medium text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer";
+                cameraBtnLabel.textContent = "Share Camera Instead";
             }
             lucide.createIcons();
         }
 
-        btnToggleScreen.addEventListener('click', toggleScreenShare);
-        btnShareScreenInline.addEventListener('click', toggleScreenShare);
+        btnToggleScreen.addEventListener('click', () => {
+            if (isVideoActive && localVideoMode === 'screen') stopVideoStream();
+            else startVideoStream('screen');
+        });
+        btnShareScreenInline.addEventListener('click', () => startVideoStream('screen'));
+
+        btnToggleCamera.addEventListener('click', () => {
+            if (isVideoActive && localVideoMode === 'camera') stopVideoStream();
+            else startVideoStream('camera');
+        });
+        btnShareCameraInline.addEventListener('click', () => startVideoStream('camera'));
 
         btnReconnectP2P.addEventListener('click', async () => {
-            showToast('Refreshing peer connection...', 'info');
+            showToast('Re-establishing WebRTC Media Link...', 'info');
             setupWebRTCPeerConnection();
             if (isPartnerPresent) {
-                await initiateWebRTCOffer(true);
+                await createAndSendOffer(true);
             }
         });
 
         // -----------------------------------------------------------------
-        // 11. DUAL VIEW LAYOUT SWITCHER (SPLIT / PARTNER FOCUS / MY FOCUS)
+        // 12. DUAL VIEW LAYOUT SWITCHER
         // -----------------------------------------------------------------
         window.setScreenLayout = function(mode) {
             const grid = document.getElementById('screens-grid');
@@ -1254,29 +1615,29 @@
         });
 
         // -----------------------------------------------------------------
-        // 12. REAL-TIME TEXT CHAT
+        // 13. REAL-TIME CHAT & INVITE LINK COPY
         // -----------------------------------------------------------------
         chatForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const text = chatInput.value.trim();
-            if (!text || !db || !roomCode || !currentUserId) return;
+            if (!text || !db || !roomCode) return;
 
             chatInput.value = '';
             try {
-                const messagesCol = collection(db, 'artifacts', appId, 'public', 'data', `duolink_chat_${roomCode}`);
+                const messagesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${roomCode}_messages`);
                 await addDoc(messagesCol, {
-                    senderId: currentUserId,
+                    senderId: myPeerId,
                     text: text,
                     timestamp: Date.now()
                 });
             } catch (err) {
-                console.error("Failed to send message:", err);
+                console.error("Send chat error:", err);
                 showToast('Failed to send message.', 'error');
             }
         });
 
         function renderChatMessage(msg) {
-            const isMe = msg.senderId === currentUserId;
+            const isMe = msg.senderId === myPeerId;
             const timeStr = msg.timestamp 
                 ? new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                 : '';
@@ -1301,7 +1662,6 @@
             chatMessages.appendChild(wrapper);
             chatMessages.scrollTop = chatMessages.scrollHeight;
 
-            // Unread badge notification on mobile if drawer is closed
             if (!isMe && chatSidebar.classList.contains('translate-x-full') && window.innerWidth < 1024) {
                 unreadCount++;
                 mobileUnreadBadge.textContent = unreadCount > 9 ? '9+' : unreadCount;
@@ -1315,7 +1675,6 @@
             return div.innerHTML;
         }
 
-        // Mobile Chat Drawer Toggles
         btnToggleChatMobile.addEventListener('click', () => {
             chatSidebar.classList.remove('translate-x-full');
             unreadCount = 0;
@@ -1327,11 +1686,15 @@
         });
 
         btnCopyActiveCode.addEventListener('click', () => {
-            if (roomCode) copyTextToClipboard(roomCode);
+            if (roomCode) copyTextToClipboard(roomCode, `code ${roomCode}`);
+        });
+
+        btnCopyInviteRoom.addEventListener('click', () => {
+            if (roomCode) copyTextToClipboard(buildInviteUrl(roomCode), 'invite link');
         });
 
         // -----------------------------------------------------------------
-        // 13. LEAVE ROOM & CLEANUP
+        // 14. LEAVE ROOM & CLEAN SLOT RESET
         // -----------------------------------------------------------------
         function resetPartnerMediaUI() {
             partnerScreenVideo.srcObject = null;
@@ -1342,53 +1705,55 @@
             remoteAnalyser = null;
         }
 
-        async function leaveRoom() {
-            // Stop local media tracks
+        async function leaveRoom(notify = true) {
+            if (heartbeatInterval) {
+                clearInterval(heartbeatInterval);
+                heartbeatInterval = null;
+            }
+
             if (localAudioStream) {
                 localAudioStream.getTracks().forEach(t => t.stop());
                 localAudioStream = null;
             }
-            if (localScreenStream) {
-                localScreenStream.getTracks().forEach(t => t.stop());
-                localScreenStream = null;
+            if (localVideoStream) {
+                localVideoStream.getTracks().forEach(t => t.stop());
+                localVideoStream = null;
             }
             isMicActive = false;
-            isScreenActive = false;
+            isVideoActive = false;
+            localVideoMode = null;
             updateMicButtonUI();
-            updateScreenButtonUI();
+            updateVideoButtonsUI();
 
-            // Close WebRTC PeerConnection
             if (pc) {
                 pc.close();
                 pc = null;
             }
             audioSender = null;
-            screenSender = null;
+            videoSender = null;
 
-            // Unsubscribe Firestore listeners
             if (unsubRoom) { unsubRoom(); unsubRoom = null; }
-            if (unsubSignals) { unsubSignals(); unsubSignals = null; }
+            if (unsubOfferCandidates) { unsubOfferCandidates(); unsubOfferCandidates = null; }
+            if (unsubAnswerCandidates) { unsubAnswerCandidates(); unsubAnswerCandidates = null; }
             if (unsubMessages) { unsubMessages(); unsubMessages = null; }
 
-            // Clear presence in Firestore room document
             if (db && roomCode && peerRole) {
                 try {
-                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'duolink_rooms', roomCode);
-                    const updates = peerRole === 'host' 
-                        ? { hostId: null, hostScreenActive: false, updatedAt: Date.now() }
-                        : { guestId: null, guestScreenActive: false, updatedAt: Date.now() };
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+                    const updates = peerRole === 'host'
+                        ? { hostPeerId: null, hostLastSeen: 0, hostVideoActive: false, offer: null, answer: null }
+                        : { guestPeerId: null, guestLastSeen: 0, guestVideoActive: false, answer: null };
                     await updateDoc(roomRef, updates);
                 } catch (err) {
-                    console.error("Error clearing room presence:", err);
+                    console.warn("Cleanup on leave warning:", err);
                 }
             }
 
-            // Reset UI state
             roomCode = null;
             peerRole = null;
-            partnerId = null;
+            partnerPeerId = null;
             isPartnerPresent = false;
-            processedSignalIds.clear();
+            processedCandidateIds.clear();
             renderedMessageIds.clear();
             resetPartnerMediaUI();
 
@@ -1398,28 +1763,25 @@
             localScreenIndicator.className = "w-2 h-2 rounded-full bg-slate-500";
 
             chatMessages.innerHTML = `
-                <div class="text-center py-6">
+                <div class="text-center py-4">
                     <span class="inline-block px-3 py-1 rounded-full bg-surface-800/80 text-[11px] text-slate-400 border border-slate-700/50">
-                        End-to-end room session started. Messages sync in real time.
+                        Private 2-person room chat. Messages sync live.
                     </span>
                 </div>
             `;
 
             roomView.classList.add('hidden');
             lobbyView.classList.remove('hidden');
-            btnJoinRoom.disabled = false;
-            btnJoinRoom.innerHTML = `<span>Join Room</span><i data-lucide="arrow-right" class="w-5 h-5"></i>`;
+            resetJoinButton();
             updateJoinButtonState();
-            lucide.createIcons();
-            showToast('Left the room.', 'info');
+            if (notify) showToast('Left the room cleanly.', 'info');
         }
 
-        btnLeaveRoom.addEventListener('click', leaveRoom);
+        btnLeaveRoom.addEventListener('click', () => leaveRoom(true));
 
-        // Best-effort cleanup on tab close
         window.addEventListener('beforeunload', () => {
             if (localAudioStream) localAudioStream.getTracks().forEach(t => t.stop());
-            if (localScreenStream) localScreenStream.getTracks().forEach(t => t.stop());
+            if (localVideoStream) localVideoStream.getTracks().forEach(t => t.stop());
             if (pc) pc.close();
         });
     </script>
