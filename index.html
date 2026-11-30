@@ -269,7 +269,10 @@
                     </div>
                     <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
                         <span id="diag-peer-id">Peer ID: --------</span>
-                        <button id="btn-force-reset-room" type="button" class="text-amber-400 hover:text-amber-300 underline cursor-pointer">Reset Room Slot</button>
+                        <div class="flex items-center gap-2">
+                            <button id="btn-open-firebase-modal" type="button" class="text-sky-400 hover:text-sky-300 underline cursor-pointer">Custom Firebase</button>
+                            <button id="btn-force-reset-room" type="button" class="text-amber-400 hover:text-amber-300 underline cursor-pointer">Reset Room Slot</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -458,7 +461,50 @@
     </div>
 
     <!-- =====================================================================
-         APPLICATION LOGIC: FIREBASE SIGNALING + WEBRTC DUAL SCREEN & VOICE
+         OPTIONAL CUSTOM FIREBASE CONFIG MODAL
+    ====================================================================== -->
+    <div id="firebase-config-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-panel rounded-3xl p-6 w-full max-w-md border border-slate-700/80 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="database" class="w-4 h-4 text-sky-400"></i>
+                    <h3 class="text-sm font-semibold text-white">Custom Firebase Config (Optional)</h3>
+                </div>
+                <button id="btn-close-firebase-modal" type="button" class="p-1.5 rounded-lg bg-surface-800 text-slate-400 hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+                DuoLink works out of the box using <span class="text-sky-300 font-medium">Public Peer Relay</span>. Optionally paste a Firebase config JSON below to use your own Firestore signaling backend.
+            </p>
+            <div>
+                <label for="firebase-config-textarea" class="block text-[11px] font-medium text-slate-300 mb-1.5">Firebase Config JSON</label>
+                <textarea
+                    id="firebase-config-textarea"
+                    rows="6"
+                    placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'
+                    class="w-full bg-surface-950 border border-slate-700/80 focus:border-sky-500 rounded-xl p-3 font-mono text-xs text-slate-200 placeholder:text-slate-600 outline-none transition"
+                ></textarea>
+                <p id="firebase-test-status" class="text-[11px] text-slate-400 mt-1.5 min-h-[16px]"></p>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button id="btn-clear-firebase-config" type="button" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-medium transition cursor-pointer">
+                    Use Public Relay
+                </button>
+                <div class="flex items-center gap-2">
+                    <button id="btn-test-firebase-config" type="button" class="px-3.5 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-200 border border-slate-700 text-xs font-medium transition cursor-pointer">
+                        Test Connection
+                    </button>
+                    <button id="btn-save-firebase-config" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-semibold shadow-lg shadow-sky-500/20 transition cursor-pointer">
+                        Save Config
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         APPLICATION LOGIC: FIREBASE + PUBLIC RELAY SIGNALING & WEBRTC
     ====================================================================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -472,22 +518,47 @@
         lucide.createIcons();
 
         // -----------------------------------------------------------------
-        // 1. UNIQUE DEVICE/TAB PEER ID & FIREBASE INITIALIZATION
+        // 1. UNIQUE DEVICE/TAB PEER ID & DUAL SIGNALING TRANSPORT ENGINE
         // -----------------------------------------------------------------
         // Crucial: Generate a unique per-tab/per-device peerId so two devices
         // or two tabs never collide even if they share an anonymous auth session.
         const myPeerId = crypto.randomUUID();
         const STALE_ROOM_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes stale threshold
+        const CUSTOM_FIREBASE_STORAGE_KEY = 'duolink_custom_firebase_config_v1';
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'duolink-collab-app';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' 
-            ? JSON.parse(__firebase_config) 
-            : null;
+
+        function loadSavedFirebaseConfig() {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try {
+                    return { config: JSON.parse(__firebase_config), source: 'env' };
+                } catch (_) {
+                    // Ignore malformed env config and fall through
+                }
+            }
+            try {
+                const raw = localStorage.getItem(CUSTOM_FIREBASE_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object' && parsed.projectId) {
+                        return { config: parsed, source: 'custom' };
+                    }
+                }
+            } catch (_) {
+                // Ignore localStorage parse errors
+            }
+            return { config: null, source: 'relay' };
+        }
+
+        let { config: firebaseConfig, source: configSource } = loadSavedFirebaseConfig();
 
         let app = null;
         let auth = null;
         let db = null;
         let isFirebaseReady = false;
+        let isRelayReady = false;
+        let signalingMode = 'relay'; // 'firebase' | 'relay'
+        let signalingLabel = 'Cloud Signaling Active (Public Peer Relay)';
 
         // DOM Elements - Lobby
         const lobbyView = document.getElementById('lobby-view');
@@ -502,7 +573,7 @@
         const btnJoinRoom = document.getElementById('btn-join-room');
         const authStatusBadge = document.getElementById('auth-status-badge');
 
-        // DOM Elements - Room & Diagnostics
+        // DOM Elements - Room, Diagnostics & Custom Firebase Modal
         const activeRoomCodeEl = document.getElementById('active-room-code');
         const btnCopyActiveCode = document.getElementById('btn-copy-active-code');
         const btnCopyInviteRoom = document.getElementById('btn-copy-invite-room');
@@ -518,8 +589,17 @@
         const diagStep3Dot = document.getElementById('diag-step3-dot');
         const diagStep3Text = document.getElementById('diag-step3-text');
         const diagPeerIdEl = document.getElementById('diag-peer-id');
+        const btnOpenFirebaseModal = document.getElementById('btn-open-firebase-modal');
         const btnForceResetRoom = document.getElementById('btn-force-reset-room');
         const btnLeaveRoom = document.getElementById('btn-leave-room');
+
+        const firebaseConfigModal = document.getElementById('firebase-config-modal');
+        const btnCloseFirebaseModal = document.getElementById('btn-close-firebase-modal');
+        const firebaseConfigTextarea = document.getElementById('firebase-config-textarea');
+        const firebaseTestStatus = document.getElementById('firebase-test-status');
+        const btnTestFirebaseConfig = document.getElementById('btn-test-firebase-config');
+        const btnSaveFirebaseConfig = document.getElementById('btn-save-firebase-config');
+        const btnClearFirebaseConfig = document.getElementById('btn-clear-firebase-config');
 
         // DOM Elements - Media & Screens
         const localScreenVideo = document.getElementById('local-screen-video');
@@ -563,6 +643,16 @@
         let isPartnerPresent = false;
         let currentSessionId = null; // Unique handshake session ID per pairing
 
+        // Public Peer Relay State (MQTT-over-WebSocket + BroadcastChannel)
+        let relaySocket = null;
+        let relayChannel = null;
+        let relayRoomState = null;
+        let relayRoomSubscribers = [];
+        let relayOfferCandSubscribers = [];
+        let relayAnswerCandSubscribers = [];
+        let relayMessageSubscribers = [];
+        const relayPendingRoomRequests = new Map();
+
         // WebRTC Objects
         let pc = null;
         let localAudioStream = null;
@@ -604,7 +694,265 @@
         };
 
         // -----------------------------------------------------------------
-        // 3. MOBILE / BROWSER CAPABILITY DETECTION & URL QUERY PARSING
+        // 3. PUBLIC PEER RELAY TRANSPORT (ZERO-CONFIG CROSS-DEVICE SIGNALING)
+        // -----------------------------------------------------------------
+        // Implements lightweight MQTT 3.1.1 CONNECT / PUBLISH / SUBSCRIBE / PINGREQ
+        // frames over a public WebSocket broker so separate browsers/devices can
+        // exchange room presence, SDP offers/answers, ICE candidates, and chat
+        // without needing any Firebase credentials, paired with BroadcastChannel
+        // for instant same-origin tab delivery.
+        function encodeMqttUtf8(str) {
+            const bytes = new TextEncoder().encode(str);
+            const out = new Uint8Array(2 + bytes.length);
+            out[0] = (bytes.length >> 8) & 0xff;
+            out[1] = bytes.length & 0xff;
+            out.set(bytes, 2);
+            return out;
+        }
+
+        function encodeMqttRemainingLength(len) {
+            const out = [];
+            do {
+                let encodedByte = len % 128;
+                len = Math.floor(len / 128);
+                if (len > 0) encodedByte |= 0x80;
+                out.push(encodedByte);
+            } while (len > 0);
+            return new Uint8Array(out);
+        }
+
+        function buildMqttConnectPacket(clientId) {
+            const protoName = encodeMqttUtf8('MQTT');
+            const protoLevel = new Uint8Array([4]); // MQTT 3.1.1
+            const connectFlags = new Uint8Array([0x02]); // Clean session
+            const keepAlive = new Uint8Array([0x00, 0x3c]); // 60s
+            const clientIdBytes = encodeMqttUtf8(clientId);
+
+            const varAndPayloadLen = protoName.length + protoLevel.length + connectFlags.length + keepAlive.length + clientIdBytes.length;
+            const remLen = encodeMqttRemainingLength(varAndPayloadLen);
+            const packet = new Uint8Array(1 + remLen.length + varAndPayloadLen);
+
+            let offset = 0;
+            packet[offset++] = 0x10; // CONNECT packet type
+            packet.set(remLen, offset); offset += remLen.length;
+            packet.set(protoName, offset); offset += protoName.length;
+            packet.set(protoLevel, offset); offset += protoLevel.length;
+            packet.set(connectFlags, offset); offset += connectFlags.length;
+            packet.set(keepAlive, offset); offset += keepAlive.length;
+            packet.set(clientIdBytes, offset);
+            return packet;
+        }
+
+        function buildMqttSubscribePacket(topic, packetId = 1) {
+            const topicBytes = encodeMqttUtf8(topic);
+            const qosByte = new Uint8Array([0x00]); // QoS 0
+            const idBytes = new Uint8Array([(packetId >> 8) & 0xff, packetId & 0xff]);
+            const remLen = encodeMqttRemainingLength(idBytes.length + topicBytes.length + qosByte.length);
+            const packet = new Uint8Array(1 + remLen.length + idBytes.length + topicBytes.length + qosByte.length);
+
+            let offset = 0;
+            packet[offset++] = 0x82; // SUBSCRIBE packet type (QoS 1 header bit)
+            packet.set(remLen, offset); offset += remLen.length;
+            packet.set(idBytes, offset); offset += idBytes.length;
+            packet.set(topicBytes, offset); offset += topicBytes.length;
+            packet.set(qosByte, offset);
+            return packet;
+        }
+
+        function buildMqttPublishPacket(topic, payloadString) {
+            const topicBytes = encodeMqttUtf8(topic);
+            const payloadBytes = new TextEncoder().encode(payloadString);
+            const remLen = encodeMqttRemainingLength(topicBytes.length + payloadBytes.length);
+            const packet = new Uint8Array(1 + remLen.length + topicBytes.length + payloadBytes.length);
+
+            let offset = 0;
+            packet[offset++] = 0x30; // PUBLISH QoS 0
+            packet.set(remLen, offset); offset += remLen.length;
+            packet.set(topicBytes, offset); offset += topicBytes.length;
+            packet.set(payloadBytes, offset);
+            return packet;
+        }
+
+        function parseMqttPublishFrames(buffer) {
+            const results = [];
+            const bytes = new Uint8Array(buffer);
+            let i = 0;
+            while (i < bytes.length) {
+                const fixedHeader = bytes[i++];
+                let multiplier = 1;
+                let remLen = 0;
+                let encodedByte = 0;
+                do {
+                    if (i >= bytes.length) return results;
+                    encodedByte = bytes[i++];
+                    remLen += (encodedByte & 127) * multiplier;
+                    multiplier *= 128;
+                } while ((encodedByte & 128) !== 0);
+
+                if (i + remLen > bytes.length) break;
+                const packetType = (fixedHeader >> 4) & 0x0f;
+                if (packetType === 3 && remLen >= 2) {
+                    const topicLen = (bytes[i] << 8) | bytes[i + 1];
+                    const topicStart = i + 2;
+                    const topicEnd = topicStart + topicLen;
+                    if (topicEnd <= i + remLen) {
+                        const topic = new TextDecoder().decode(bytes.slice(topicStart, topicEnd));
+                        const payload = new TextDecoder().decode(bytes.slice(topicEnd, i + remLen));
+                        results.push({ topic, payload });
+                    }
+                }
+                i += remLen;
+            }
+            return results;
+        }
+
+        function initBroadcastRelay() {
+            if (typeof BroadcastChannel !== 'undefined' && !relayChannel) {
+                relayChannel = new BroadcastChannel(`duolink_relay_${appId}`);
+                relayChannel.onmessage = (event) => {
+                    const msg = event.data;
+                    if (!msg || !msg.topic || msg.senderId === myPeerId) return;
+                    dispatchRelayMessage(msg.topic, msg.payload);
+                };
+            }
+        }
+
+        function initPublicPeerRelay() {
+            initBroadcastRelay();
+            isRelayReady = true;
+
+            if (signalingMode !== 'firebase') {
+                signalingLabel = 'Cloud Signaling Active (Public Peer Relay)';
+                setSignalingConnectedBadge(signalingLabel);
+            }
+
+            try {
+                if (relaySocket && (relaySocket.readyState === WebSocket.OPEN || relaySocket.readyState === WebSocket.CONNECTING)) {
+                    return;
+                }
+                const ws = new WebSocket('wss://broker.emqx.io:8084/mqtt', ['mqtt']);
+                relaySocket = ws;
+                ws.binaryType = 'arraybuffer';
+
+                ws.onopen = () => {
+                    const clientId = `duolink_${myPeerId.slice(0, 12)}_${Math.floor(Math.random() * 10000)}`;
+                    ws.send(buildMqttConnectPacket(clientId));
+                    if (roomCode && signalingMode === 'relay') {
+                        subscribeRelayRoomTopics(roomCode);
+                    }
+                };
+
+                ws.onmessage = (event) => {
+                    const frames = parseMqttPublishFrames(event.data);
+                    frames.forEach(({ topic, payload }) => {
+                        dispatchRelayMessage(topic, payload);
+                    });
+                };
+
+                ws.onerror = () => {
+                    // Keep relay usable via BroadcastChannel even if external WS broker is blocked
+                    isRelayReady = true;
+                };
+            } catch (_) {
+                isRelayReady = true;
+            }
+        }
+
+        function subscribeRelayRoomTopics(code) {
+            if (!relaySocket || relaySocket.readyState !== WebSocket.OPEN) return;
+            const base = `duolink/${appId}/rooms/${code}`;
+            relaySocket.send(buildMqttSubscribePacket(`${base}/state`, 10));
+            relaySocket.send(buildMqttSubscribePacket(`${base}/sync_req`, 11));
+            relaySocket.send(buildMqttSubscribePacket(`${base}/offer_cand`, 12));
+            relaySocket.send(buildMqttSubscribePacket(`${base}/answer_cand`, 13));
+            relaySocket.send(buildMqttSubscribePacket(`${base}/messages`, 14));
+        }
+
+        function publishRelayEvent(code, subTopic, dataObj) {
+            const fullTopic = `duolink/${appId}/rooms/${code}/${subTopic}`;
+            const payloadStr = JSON.stringify({ ...dataObj, _relayedAt: Date.now() });
+
+            if (relayChannel) {
+                try {
+                    relayChannel.postMessage({ topic: fullTopic, payload: payloadStr, senderId: myPeerId });
+                } catch (_) {}
+            }
+
+            if (relaySocket && relaySocket.readyState === WebSocket.OPEN) {
+                try {
+                    relaySocket.send(buildMqttPublishPacket(fullTopic, payloadStr));
+                } catch (_) {}
+            }
+        }
+
+        function dispatchRelayMessage(fullTopic, payloadStr) {
+            if (signalingMode !== 'relay' || !roomCode) return;
+            const prefix = `duolink/${appId}/rooms/${roomCode}/`;
+            if (!fullTopic.startsWith(prefix)) return;
+            const subTopic = fullTopic.slice(prefix.length);
+
+            let parsed;
+            try {
+                parsed = JSON.parse(payloadStr);
+            } catch (_) {
+                return;
+            }
+
+            if (subTopic === 'state') {
+                relayRoomState = { ...(relayRoomState || {}), ...parsed };
+                relayRoomSubscribers.forEach(fn => fn(relayRoomState));
+            } else if (subTopic === 'sync_req') {
+                // Respond to a new joiner's room state query with current room state
+                if (relayRoomState && parsed.requesterId !== myPeerId) {
+                    publishRelayEvent(roomCode, 'state', relayRoomState);
+                }
+            } else if (subTopic === 'offer_cand') {
+                if (parsed.senderId !== myPeerId) {
+                    relayOfferCandSubscribers.forEach(fn => fn(parsed));
+                }
+            } else if (subTopic === 'answer_cand') {
+                if (parsed.senderId !== myPeerId) {
+                    relayAnswerCandSubscribers.forEach(fn => fn(parsed));
+                }
+            } else if (subTopic === 'messages') {
+                if (parsed.senderId !== myPeerId) {
+                    relayMessageSubscribers.forEach(fn => fn(parsed));
+                }
+            }
+        }
+
+        function queryRelayRoomState(code, timeoutMs = 900) {
+            return new Promise((resolve) => {
+                let settled = false;
+                const onState = (st) => {
+                    if (!settled && st && st.code === code) {
+                        settled = true;
+                        clearTimeout(timer);
+                        relayRoomSubscribers = relayRoomSubscribers.filter(fn => fn !== onState);
+                        resolve(st);
+                    }
+                };
+                relayRoomSubscribers.push(onState);
+                publishRelayEvent(code, 'sync_req', { requesterId: myPeerId });
+
+                const timer = setTimeout(() => {
+                    if (!settled) {
+                        settled = true;
+                        relayRoomSubscribers = relayRoomSubscribers.filter(fn => fn !== onState);
+                        resolve(relayRoomState && relayRoomState.code === code ? relayRoomState : null);
+                    }
+                }, timeoutMs);
+            });
+        }
+
+        function setSignalingConnectedBadge(label) {
+            authStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> ${escapeHTML(label)}`;
+            diagStep1Dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 mt-0.5 shrink-0";
+            diagStep1Text.textContent = label;
+        }
+
+        // -----------------------------------------------------------------
+        // 4. MOBILE / BROWSER CAPABILITY DETECTION & URL QUERY PARSING
         // -----------------------------------------------------------------
         const supportsScreenShare = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
         if (!supportsScreenShare) {
@@ -633,7 +981,7 @@
         }
 
         // -----------------------------------------------------------------
-        // 4. UTILITY FUNCTIONS (TOASTS, CLIPBOARD, DIAGNOSTICS)
+        // 5. UTILITY FUNCTIONS (TOASTS, CLIPBOARD, DIAGNOSTICS)
         // -----------------------------------------------------------------
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
@@ -718,41 +1066,122 @@
         });
 
         // -----------------------------------------------------------------
-        // 5. FIREBASE AUTHENTICATION (MUST COMPLETE BEFORE FIRESTORE CALLS)
+        // 6. SIGNALING INITIALIZATION (FIREBASE IF PROVIDED, ELSE PUBLIC RELAY)
         // -----------------------------------------------------------------
-        async function initAuth() {
-            if (!firebaseConfig) {
-                authStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Cloud Config Missing`;
-                showToast('Firebase configuration missing.', 'error');
+        async function initSignaling(customCfg = null) {
+            const activeCfg = customCfg || firebaseConfig;
+
+            if (!activeCfg || !activeCfg.projectId) {
+                isFirebaseReady = false;
+                db = null;
+                signalingMode = 'relay';
+                initPublicPeerRelay();
+                updateJoinButtonState();
                 return;
             }
+
             try {
-                app = initializeApp(firebaseConfig);
+                const instanceName = customCfg ? `custom_${Date.now()}` : '[DEFAULT]';
+                app = initializeApp(activeCfg, instanceName);
                 auth = getAuth(app);
                 db = getFirestore(app);
 
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                if (!customCfg && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
                 } else {
                     await signInAnonymously(auth);
                 }
 
                 isFirebaseReady = true;
-                authStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> 1. Cloud Signaling: Connected`;
-                diagStep1Dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 mt-0.5 shrink-0";
-                diagStep1Text.textContent = "Connected";
+                signalingMode = 'firebase';
+                signalingLabel = customCfg ? 'Firebase Connected (Custom Config)' : 'Firebase Connected';
+                setSignalingConnectedBadge(signalingLabel);
                 updateJoinButtonState();
             } catch (err) {
-                console.error("Firebase Auth error:", err);
-                authStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Signaling Error`;
-                showToast('Failed to connect to Cloud Signaling.', 'error');
+                console.warn("Firebase unavailable, automatically using Public Peer Relay:", err);
+                isFirebaseReady = false;
+                db = null;
+                signalingMode = 'relay';
+                initPublicPeerRelay();
+                updateJoinButtonState();
             }
         }
 
-        initAuth();
+        initSignaling();
+
+        // Custom Firebase Config Modal Handlers
+        btnOpenFirebaseModal.addEventListener('click', (e) => {
+            e.stopPropagation();
+            diagnosticsDrawer.classList.add('hidden');
+            firebaseTestStatus.textContent = '';
+            try {
+                const saved = localStorage.getItem(CUSTOM_FIREBASE_STORAGE_KEY);
+                firebaseConfigTextarea.value = saved || '';
+            } catch (_) {}
+            firebaseConfigModal.classList.remove('hidden');
+            lucide.createIcons();
+        });
+
+        btnCloseFirebaseModal.addEventListener('click', () => {
+            firebaseConfigModal.classList.add('hidden');
+        });
+
+        function parseFirebaseTextarea() {
+            const raw = firebaseConfigTextarea.value.trim();
+            if (!raw) throw new Error('Please paste a valid Firebase config JSON object.');
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object' || !parsed.projectId) {
+                throw new Error('Config JSON must include a "projectId" field.');
+            }
+            return parsed;
+        }
+
+        btnTestFirebaseConfig.addEventListener('click', async () => {
+            firebaseTestStatus.className = "text-[11px] text-sky-300 mt-1.5 min-h-[16px]";
+            firebaseTestStatus.textContent = "Testing Firebase connection...";
+            try {
+                const parsed = parseFirebaseTextarea();
+                const testApp = initializeApp(parsed, `test_${Date.now()}`);
+                const testAuth = getAuth(testApp);
+                await signInAnonymously(testAuth);
+                firebaseTestStatus.className = "text-[11px] text-emerald-400 mt-1.5 min-h-[16px]";
+                firebaseTestStatus.textContent = "Connection test succeeded! Ready to save.";
+            } catch (err) {
+                firebaseTestStatus.className = "text-[11px] text-rose-400 mt-1.5 min-h-[16px]";
+                firebaseTestStatus.textContent = `Test failed: ${err.message || 'Check credentials'}`;
+            }
+        });
+
+        btnSaveFirebaseConfig.addEventListener('click', async () => {
+            try {
+                const parsed = parseFirebaseTextarea();
+                localStorage.setItem(CUSTOM_FIREBASE_STORAGE_KEY, JSON.stringify(parsed));
+                firebaseConfig = parsed;
+                configSource = 'custom';
+                firebaseConfigModal.classList.add('hidden');
+                showToast('Saved custom Firebase config. Reconnecting signaling...', 'success');
+                await initSignaling(parsed);
+            } catch (err) {
+                firebaseTestStatus.className = "text-[11px] text-rose-400 mt-1.5 min-h-[16px]";
+                firebaseTestStatus.textContent = err.message || 'Invalid JSON';
+            }
+        });
+
+        btnClearFirebaseConfig.addEventListener('click', async () => {
+            try {
+                localStorage.removeItem(CUSTOM_FIREBASE_STORAGE_KEY);
+            } catch (_) {}
+            firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+                ? JSON.parse(__firebase_config)
+                : null;
+            firebaseConfigTextarea.value = '';
+            firebaseConfigModal.classList.add('hidden');
+            showToast('Switched back to Public Peer Relay signaling.', 'info');
+            await initSignaling();
+        });
 
         // -----------------------------------------------------------------
-        // 6. LOBBY CODE GENERATION & VALIDATION
+        // 7. LOBBY CODE GENERATION & VALIDATION
         // -----------------------------------------------------------------
         function generate8DigitCode() {
             const array = new Uint32Array(1);
@@ -792,14 +1221,15 @@
             const val = roomCodeInput.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
             roomCodeInput.value = val;
             codeCharCount.textContent = `${val.length} / 8 characters`;
-            btnJoinRoom.disabled = !(val.length === 8 && isFirebaseReady);
+            const ready = val.length === 8 && (isFirebaseReady || isRelayReady || signalingMode === 'relay');
+            btnJoinRoom.disabled = !ready;
         }
 
         roomCodeInput.addEventListener('input', updateJoinButtonState);
         updateJoinButtonState();
 
         // -----------------------------------------------------------------
-        // 7. DETERMINISTIC HOST / GUEST JOIN & STALE ROOM CLEANUP
+        // 8. DETERMINISTIC HOST / GUEST JOIN & STALE ROOM CLEANUP
         // -----------------------------------------------------------------
         async function clearSubcollection(colRef) {
             try {
@@ -812,9 +1242,18 @@
             }
         }
 
+        async function writeRoomUpdate(updates) {
+            if (signalingMode === 'firebase' && db && roomCode) {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+                await updateDoc(roomRef, updates);
+            } else if (roomCode) {
+                relayRoomState = { ...(relayRoomState || { code: roomCode }), ...updates };
+                publishRelayEvent(roomCode, 'state', relayRoomState);
+            }
+        }
+
         joinRoomForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!isFirebaseReady || !db) return;
 
             const code = roomCodeInput.value.trim().toUpperCase();
             if (code.length !== 8) {
@@ -826,41 +1265,109 @@
             btnJoinRoom.innerHTML = `<span>Connecting to Room ${code}...</span>`;
 
             try {
-                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
-                const offerCandidatesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${code}_offerCandidates`);
-                const answerCandidatesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${code}_answerCandidates`);
-
-                const roomSnap = await getDoc(roomRef);
                 const now = Date.now();
+                let existingData = null;
 
-                let shouldCreateFreshHost = false;
+                if (signalingMode === 'firebase' && isFirebaseReady && db) {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+                    const offerCandidatesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${code}_offerCandidates`);
+                    const answerCandidatesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${code}_answerCandidates`);
 
-                if (!roomSnap.exists()) {
-                    shouldCreateFreshHost = true;
-                } else {
-                    const data = roomSnap.data();
-                    const hostLastSeen = data.hostLastSeen || data.lastSeen || 0;
-                    const guestLastSeen = data.guestLastSeen || 0;
-                    const isHostStale = !data.hostPeerId || (now - hostLastSeen > STALE_ROOM_TIMEOUT_MS);
-                    const isGuestStale = !data.guestPeerId || (now - guestLastSeen > STALE_ROOM_TIMEOUT_MS);
+                    const roomSnap = await getDoc(roomRef);
+                    if (roomSnap.exists()) {
+                        existingData = roomSnap.data();
+                    }
 
-                    if (isHostStale && isGuestStale) {
-                        // Room is stale (>2 minutes inactive) or empty -> reset cleanly as new Host
+                    let shouldCreateFreshHost = false;
+                    if (!existingData) {
                         shouldCreateFreshHost = true;
-                    } else if (isHostStale && !isGuestStale) {
-                        // Promote existing active guest or take over empty host slot cleanly
-                        shouldCreateFreshHost = true;
-                    } else if (!isHostStale && isGuestStale) {
-                        // Active Host is waiting -> Join as Guest!
-                        peerRole = 'guest';
-                        partnerPeerId = data.hostPeerId;
-                        currentSessionId = data.sessionId || crypto.randomUUID();
+                    } else {
+                        const hostLastSeen = existingData.hostLastSeen || existingData.lastSeen || 0;
+                        const guestLastSeen = existingData.guestLastSeen || 0;
+                        const isHostStale = !existingData.hostPeerId || (now - hostLastSeen > STALE_ROOM_TIMEOUT_MS);
+                        const isGuestStale = !existingData.guestPeerId || (now - guestLastSeen > STALE_ROOM_TIMEOUT_MS);
 
-                        // Clear stale ICE candidates before starting fresh handshake
+                        if (isHostStale) {
+                            shouldCreateFreshHost = true;
+                        } else if (!isHostStale && isGuestStale) {
+                            peerRole = 'guest';
+                            partnerPeerId = existingData.hostPeerId;
+                            currentSessionId = existingData.sessionId || crypto.randomUUID();
+                            await clearSubcollection(offerCandidatesCol);
+                            await clearSubcollection(answerCandidatesCol);
+                            await updateDoc(roomRef, {
+                                guestPeerId: myPeerId,
+                                guestLastSeen: now,
+                                guestVideoActive: false,
+                                offer: null,
+                                answer: null,
+                                sessionId: currentSessionId,
+                                lastSeen: now
+                            });
+                        } else {
+                            showToast('Room is currently full (2 active devices). Generate a new 8-digit code.', 'error');
+                            resetJoinButton();
+                            return;
+                        }
+                    }
+
+                    if (shouldCreateFreshHost) {
+                        peerRole = 'host';
+                        partnerPeerId = null;
+                        currentSessionId = crypto.randomUUID();
                         await clearSubcollection(offerCandidatesCol);
                         await clearSubcollection(answerCandidatesCol);
+                        await setDoc(roomRef, {
+                            code: code,
+                            sessionId: currentSessionId,
+                            hostPeerId: myPeerId,
+                            hostLastSeen: now,
+                            hostVideoActive: false,
+                            guestPeerId: null,
+                            guestLastSeen: 0,
+                            guestVideoActive: false,
+                            offer: null,
+                            answer: null,
+                            lastSeen: now
+                        });
+                    }
+                } else {
+                    // Public Peer Relay signaling path (zero-config cross-device)
+                    initPublicPeerRelay();
+                    roomCode = code;
+                    subscribeRelayRoomTopics(code);
+                    existingData = await queryRelayRoomState(code, 900);
 
-                        await updateDoc(roomRef, {
+                    const hostLastSeen = existingData?.hostLastSeen || existingData?.lastSeen || 0;
+                    const guestLastSeen = existingData?.guestLastSeen || 0;
+                    const isHostStale = !existingData?.hostPeerId || (now - hostLastSeen > STALE_ROOM_TIMEOUT_MS);
+                    const isGuestStale = !existingData?.guestPeerId || (now - guestLastSeen > STALE_ROOM_TIMEOUT_MS);
+
+                    if (isHostStale) {
+                        peerRole = 'host';
+                        partnerPeerId = null;
+                        currentSessionId = crypto.randomUUID();
+                        relayRoomState = {
+                            code: code,
+                            sessionId: currentSessionId,
+                            hostPeerId: myPeerId,
+                            hostLastSeen: now,
+                            hostVideoActive: false,
+                            guestPeerId: null,
+                            guestLastSeen: 0,
+                            guestVideoActive: false,
+                            offer: null,
+                            answer: null,
+                            lastSeen: now
+                        };
+                        publishRelayEvent(code, 'state', relayRoomState);
+                    } else if (!isHostStale && isGuestStale) {
+                        peerRole = 'guest';
+                        partnerPeerId = existingData.hostPeerId;
+                        currentSessionId = existingData.sessionId || crypto.randomUUID();
+                        relayRoomState = {
+                            ...existingData,
+                            code: code,
                             guestPeerId: myPeerId,
                             guestLastSeen: now,
                             guestVideoActive: false,
@@ -868,36 +1375,14 @@
                             answer: null,
                             sessionId: currentSessionId,
                             lastSeen: now
-                        });
+                        };
+                        publishRelayEvent(code, 'state', relayRoomState);
                     } else {
-                        // Both Host and Guest are actively connected within the last 2 minutes
                         showToast('Room is currently full (2 active devices). Generate a new 8-digit code.', 'error');
+                        roomCode = null;
                         resetJoinButton();
                         return;
                     }
-                }
-
-                if (shouldCreateFreshHost) {
-                    peerRole = 'host';
-                    partnerPeerId = null;
-                    currentSessionId = crypto.randomUUID();
-
-                    await clearSubcollection(offerCandidatesCol);
-                    await clearSubcollection(answerCandidatesCol);
-
-                    await setDoc(roomRef, {
-                        code: code,
-                        sessionId: currentSessionId,
-                        hostPeerId: myPeerId,
-                        hostLastSeen: now,
-                        hostVideoActive: false,
-                        guestPeerId: null,
-                        guestLastSeen: 0,
-                        guestVideoActive: false,
-                        offer: null,
-                        answer: null,
-                        lastSeen: now
-                    });
                 }
 
                 roomCode = code;
@@ -950,14 +1435,13 @@
         function startRoomHeartbeat() {
             if (heartbeatInterval) clearInterval(heartbeatInterval);
             heartbeatInterval = setInterval(async () => {
-                if (!db || !roomCode || !peerRole) return;
+                if (!roomCode || !peerRole) return;
                 try {
-                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
                     const now = Date.now();
                     const updatePayload = peerRole === 'host'
                         ? { hostLastSeen: now, lastSeen: now }
                         : { guestLastSeen: now, lastSeen: now };
-                    await updateDoc(roomRef, updatePayload);
+                    await writeRoomUpdate(updatePayload);
                 } catch (err) {
                     console.warn("Heartbeat update failed:", err);
                 }
@@ -966,10 +1450,15 @@
 
         // Manual Reset Room button inside Diagnostics Drawer
         btnForceResetRoom.addEventListener('click', async () => {
-            if (!db || !roomCode) return;
+            if (!roomCode) return;
             try {
-                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
-                await deleteDoc(roomRef);
+                if (signalingMode === 'firebase' && db) {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+                    await deleteDoc(roomRef);
+                } else {
+                    relayRoomState = { code: roomCode, hostPeerId: null, guestPeerId: null, offer: null, answer: null, lastSeen: 0 };
+                    publishRelayEvent(roomCode, 'state', relayRoomState);
+                }
                 showToast('Room slot reset. Rejoining fresh...', 'info');
                 const codeToRejoin = roomCode;
                 await leaveRoom(false);
@@ -981,144 +1470,188 @@
         });
 
         // -----------------------------------------------------------------
-        // 8. REAL-TIME ROOM SIGNALING, HANDSHAKE & CHAT LISTENERS
+        // 9. REAL-TIME ROOM SIGNALING, HANDSHAKE & CHAT LISTENERS
         // -----------------------------------------------------------------
+        async function handleRoomSnapshotData(data) {
+            if (!data) return;
+            const now = Date.now();
+
+            const otherPeerId = peerRole === 'host' ? data.guestPeerId : data.hostPeerId;
+            const otherLastSeen = peerRole === 'host' ? (data.guestLastSeen || 0) : (data.hostLastSeen || 0);
+            const otherVideoActive = peerRole === 'host' ? data.guestVideoActive : data.hostVideoActive;
+
+            const partnerIsActive = otherPeerId && otherPeerId !== myPeerId && (now - otherLastSeen < STALE_ROOM_TIMEOUT_MS);
+
+            if (partnerIsActive) {
+                const justJoined = !isPartnerPresent || partnerPeerId !== otherPeerId;
+                partnerPeerId = otherPeerId;
+                isPartnerPresent = true;
+
+                updateDiagnostics({
+                    step2State: 'connected',
+                    step2Msg: 'Partner Joined'
+                });
+
+                if (justJoined) {
+                    showToast('Partner joined the room! Establishing media link...', 'success');
+                    if (peerRole === 'host') {
+                        await createAndSendOffer();
+                    }
+                }
+            } else {
+                if (isPartnerPresent) {
+                    showToast('Partner disconnected from the room.', 'warning');
+                    resetPartnerMediaUI();
+                }
+                partnerPeerId = null;
+                isPartnerPresent = false;
+                updateDiagnostics({
+                    step2State: 'waiting',
+                    step2Msg: 'Waiting for 2nd person',
+                    step3State: 'standby',
+                    step3Msg: 'Standby'
+                });
+            }
+
+            // Handle Incoming SDP Offer (Guest receives Offer from Host, or renegotiation)
+            if (data.offer && data.offer.senderId !== myPeerId && data.offer.sdp) {
+                const currentRemoteDesc = pc?.remoteDescription;
+                const isNewOffer = !currentRemoteDesc || currentRemoteDesc.sdp !== data.offer.sdp;
+                if (isNewOffer && pc) {
+                    await handleIncomingOffer(data.offer);
+                }
+            }
+
+            // Handle Incoming SDP Answer (Host receives Answer from Guest)
+            if (data.answer && data.answer.senderId !== myPeerId && data.answer.sdp) {
+                const currentRemoteDesc = pc?.remoteDescription;
+                const isNewAnswer = !currentRemoteDesc || currentRemoteDesc.sdp !== data.answer.sdp;
+                if (isNewAnswer && pc && pc.signalingState === 'have-local-offer') {
+                    await handleIncomingAnswer(data.answer);
+                }
+            }
+
+            // Update Partner Screen Placeholder UI
+            if (otherVideoActive) {
+                partnerScreenIndicator.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
+                if (partnerScreenVideo.srcObject) {
+                    partnerScreenVideo.classList.remove('hidden');
+                    partnerScreenPlaceholder.classList.add('hidden');
+                }
+            } else {
+                partnerScreenIndicator.className = "w-2 h-2 rounded-full bg-slate-500";
+                partnerScreenVideo.classList.add('hidden');
+                partnerScreenPlaceholder.classList.remove('hidden');
+                partnerPlaceholderTitle.textContent = isPartnerPresent 
+                    ? "Partner Connected (Screen Not Shared Yet)" 
+                    : "Waiting for Partner to Join";
+            }
+        }
+
         function subscribeToRoomAndSignaling() {
-            if (!db || !roomCode) return;
+            if (!roomCode) return;
 
-            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
-            const offerCandidatesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${roomCode}_offerCandidates`);
-            const answerCandidatesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${roomCode}_answerCandidates`);
-            const messagesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${roomCode}_messages`);
+            if (signalingMode === 'firebase' && db) {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+                const offerCandidatesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${roomCode}_offerCandidates`);
+                const answerCandidatesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${roomCode}_answerCandidates`);
+                const messagesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${roomCode}_messages`);
 
-            // A. Watch Room Document for Presence, SDP Offer/Answer, and Video Status
-            unsubRoom = onSnapshot(roomRef, async (snapshot) => {
-                if (!snapshot.exists()) return;
-                const data = snapshot.data();
-                const now = Date.now();
+                unsubRoom = onSnapshot(roomRef, async (snapshot) => {
+                    if (!snapshot.exists()) return;
+                    await handleRoomSnapshotData(snapshot.data());
+                }, (error) => {
+                    console.error("Room snapshot error:", error);
+                });
 
-                const otherPeerId = peerRole === 'host' ? data.guestPeerId : data.hostPeerId;
-                const otherLastSeen = peerRole === 'host' ? (data.guestLastSeen || 0) : (data.hostLastSeen || 0);
-                const otherVideoActive = peerRole === 'host' ? data.guestVideoActive : data.hostVideoActive;
+                unsubOfferCandidates = onSnapshot(offerCandidatesCol, (snapshot) => {
+                    snapshot.docChanges().forEach(async (change) => {
+                        if (change.type !== 'added') return;
+                        const id = change.doc.id;
+                        if (processedCandidateIds.has(id)) return;
+                        processedCandidateIds.add(id);
 
-                const partnerIsActive = otherPeerId && otherPeerId !== myPeerId && (now - otherLastSeen < STALE_ROOM_TIMEOUT_MS);
-
-                if (partnerIsActive) {
-                    const justJoined = !isPartnerPresent || partnerPeerId !== otherPeerId;
-                    partnerPeerId = otherPeerId;
-                    isPartnerPresent = true;
-
-                    updateDiagnostics({
-                        step2State: 'connected',
-                        step2Msg: 'Partner Joined'
+                        const data = change.doc.data();
+                        if (data.senderId === myPeerId || !data.candidate) return;
+                        await addRemoteIceCandidate(data.candidate);
                     });
+                }, (error) => console.error("Offer candidates error:", error));
 
-                    if (justJoined) {
-                        showToast('Partner joined the room! Establishing media link...', 'success');
-                        if (peerRole === 'host') {
-                            // Host creates initial SDP offer as soon as Guest joins
-                            await createAndSendOffer();
+                unsubAnswerCandidates = onSnapshot(answerCandidatesCol, (snapshot) => {
+                    snapshot.docChanges().forEach(async (change) => {
+                        if (change.type !== 'added') return;
+                        const id = change.doc.id;
+                        if (processedCandidateIds.has(id)) return;
+                        processedCandidateIds.add(id);
+
+                        const data = change.doc.data();
+                        if (data.senderId === myPeerId || !data.candidate) return;
+                        await addRemoteIceCandidate(data.candidate);
+                    });
+                }, (error) => console.error("Answer candidates error:", error));
+
+                unsubMessages = onSnapshot(messagesCol, (snapshot) => {
+                    const newMsgs = [];
+                    snapshot.docChanges().forEach((change) => {
+                        if (change.type === 'added') {
+                            const msgId = change.doc.id;
+                            if (!renderedMessageIds.has(msgId)) {
+                                renderedMessageIds.add(msgId);
+                                newMsgs.push({ id: msgId, ...change.doc.data() });
+                            }
                         }
-                    }
-                } else {
-                    if (isPartnerPresent) {
-                        showToast('Partner disconnected from the room.', 'warning');
-                        resetPartnerMediaUI();
-                    }
-                    partnerPeerId = null;
-                    isPartnerPresent = false;
-                    updateDiagnostics({
-                        step2State: 'waiting',
-                        step2Msg: 'Waiting for 2nd person',
-                        step3State: 'standby',
-                        step3Msg: 'Standby'
                     });
-                }
-
-                // Handle Incoming SDP Offer (Guest receives Offer from Host, or renegotiation)
-                if (data.offer && data.offer.senderId !== myPeerId && data.offer.sdp) {
-                    const currentRemoteDesc = pc?.remoteDescription;
-                    const isNewOffer = !currentRemoteDesc || currentRemoteDesc.sdp !== data.offer.sdp;
-                    if (isNewOffer && pc) {
-                        await handleIncomingOffer(data.offer);
-                    }
-                }
-
-                // Handle Incoming SDP Answer (Host receives Answer from Guest)
-                if (data.answer && data.answer.senderId !== myPeerId && data.answer.sdp) {
-                    const currentRemoteDesc = pc?.remoteDescription;
-                    const isNewAnswer = !currentRemoteDesc || currentRemoteDesc.sdp !== data.answer.sdp;
-                    if (isNewAnswer && pc && pc.signalingState === 'have-local-offer') {
-                        await handleIncomingAnswer(data.answer);
-                    }
-                }
-
-                // Update Partner Screen Placeholder UI
-                if (otherVideoActive) {
-                    partnerScreenIndicator.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
-                    if (partnerScreenVideo.srcObject) {
-                        partnerScreenVideo.classList.remove('hidden');
-                        partnerScreenPlaceholder.classList.add('hidden');
-                    }
-                } else {
-                    partnerScreenIndicator.className = "w-2 h-2 rounded-full bg-slate-500";
-                    partnerScreenVideo.classList.add('hidden');
-                    partnerScreenPlaceholder.classList.remove('hidden');
-                    partnerPlaceholderTitle.textContent = isPartnerPresent 
-                        ? "Partner Connected (Screen Not Shared Yet)" 
-                        : "Waiting for Partner to Join";
-                }
-            }, (error) => {
-                console.error("Room snapshot error:", error);
-            });
-
-            // B. Listen for Offer ICE Candidates (Guest listens to Host's ICE candidates)
-            unsubOfferCandidates = onSnapshot(offerCandidatesCol, (snapshot) => {
-                snapshot.docChanges().forEach(async (change) => {
-                    if (change.type !== 'added') return;
-                    const id = change.doc.id;
+                    newMsgs.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+                    newMsgs.forEach(renderChatMessage);
+                }, (error) => console.error("Chat messages error:", error));
+            } else {
+                // Public Peer Relay subscriptions
+                const onRelayRoom = async (data) => {
+                    await handleRoomSnapshotData(data);
+                };
+                const onRelayOfferCand = async (data) => {
+                    const id = data._candId || JSON.stringify(data.candidate);
                     if (processedCandidateIds.has(id)) return;
                     processedCandidateIds.add(id);
-
-                    const data = change.doc.data();
-                    if (data.senderId === myPeerId || !data.candidate) return;
-                    await addRemoteIceCandidate(data.candidate);
-                });
-            }, (error) => console.error("Offer candidates error:", error));
-
-            // C. Listen for Answer ICE Candidates (Host listens to Guest's ICE candidates)
-            unsubAnswerCandidates = onSnapshot(answerCandidatesCol, (snapshot) => {
-                snapshot.docChanges().forEach(async (change) => {
-                    if (change.type !== 'added') return;
-                    const id = change.doc.id;
+                    if (data.senderId !== myPeerId && data.candidate) {
+                        await addRemoteIceCandidate(data.candidate);
+                    }
+                };
+                const onRelayAnswerCand = async (data) => {
+                    const id = data._candId || JSON.stringify(data.candidate);
                     if (processedCandidateIds.has(id)) return;
                     processedCandidateIds.add(id);
-
-                    const data = change.doc.data();
-                    if (data.senderId === myPeerId || !data.candidate) return;
-                    await addRemoteIceCandidate(data.candidate);
-                });
-            }, (error) => console.error("Answer candidates error:", error));
-
-            // D. Listen for Real-Time Chat Messages
-            unsubMessages = onSnapshot(messagesCol, (snapshot) => {
-                const newMsgs = [];
-                snapshot.docChanges().forEach((change) => {
-                    if (change.type === 'added') {
-                        const msgId = change.doc.id;
-                        if (!renderedMessageIds.has(msgId)) {
-                            renderedMessageIds.add(msgId);
-                            newMsgs.push({ id: msgId, ...change.doc.data() });
-                        }
+                    if (data.senderId !== myPeerId && data.candidate) {
+                        await addRemoteIceCandidate(data.candidate);
                     }
-                });
-                newMsgs.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-                newMsgs.forEach(renderChatMessage);
-            }, (error) => console.error("Chat messages error:", error));
+                };
+                const onRelayMessage = (msg) => {
+                    const msgId = msg._msgId || `${msg.senderId}_${msg.timestamp}_${msg.text}`;
+                    if (renderedMessageIds.has(msgId)) return;
+                    renderedMessageIds.add(msgId);
+                    renderChatMessage(msg);
+                };
+
+                relayRoomSubscribers.push(onRelayRoom);
+                relayOfferCandSubscribers.push(onRelayOfferCand);
+                relayAnswerCandSubscribers.push(onRelayAnswerCand);
+                relayMessageSubscribers.push(onRelayMessage);
+
+                if (relayRoomState) {
+                    handleRoomSnapshotData(relayRoomState);
+                }
+
+                unsubRoom = () => {
+                    relayRoomSubscribers = relayRoomSubscribers.filter(fn => fn !== onRelayRoom);
+                    relayOfferCandSubscribers = relayOfferCandSubscribers.filter(fn => fn !== onRelayOfferCand);
+                    relayAnswerCandSubscribers = relayAnswerCandSubscribers.filter(fn => fn !== onRelayAnswerCand);
+                    relayMessageSubscribers = relayMessageSubscribers.filter(fn => fn !== onRelayMessage);
+                };
+            }
         }
 
         // -----------------------------------------------------------------
-        // 9. WEBRTC PEER CONNECTION & BIDIRECTIONAL MEDIA TRANSCEIVERS
+        // 10. WEBRTC PEER CONNECTION & BIDIRECTIONAL MEDIA TRANSCEIVERS
         // -----------------------------------------------------------------
         function setupWebRTCPeerConnection() {
             if (pc) {
@@ -1145,19 +1678,29 @@
                 videoSender = videoTransceiver.sender;
             }
 
-            // Gather & store ICE candidates into role-specific subcollection
+            // Gather & store ICE candidates into role-specific subcollection or relay topic
             pc.onicecandidate = async ({ candidate }) => {
-                if (!candidate || !roomCode || !db) return;
+                if (!candidate || !roomCode) return;
                 try {
-                    const colName = peerRole === 'host'
-                        ? `rooms_${roomCode}_offerCandidates`
-                        : `rooms_${roomCode}_answerCandidates`;
-                    const targetCol = collection(db, 'artifacts', appId, 'public', 'data', colName);
-                    await addDoc(targetCol, {
-                        senderId: myPeerId,
-                        candidate: candidate.toJSON(),
-                        timestamp: Date.now()
-                    });
+                    if (signalingMode === 'firebase' && db) {
+                        const colName = peerRole === 'host'
+                            ? `rooms_${roomCode}_offerCandidates`
+                            : `rooms_${roomCode}_answerCandidates`;
+                        const targetCol = collection(db, 'artifacts', appId, 'public', 'data', colName);
+                        await addDoc(targetCol, {
+                            senderId: myPeerId,
+                            candidate: candidate.toJSON(),
+                            timestamp: Date.now()
+                        });
+                    } else {
+                        const subTopic = peerRole === 'host' ? 'offer_cand' : 'answer_cand';
+                        publishRelayEvent(roomCode, subTopic, {
+                            _candId: crypto.randomUUID(),
+                            senderId: myPeerId,
+                            candidate: candidate.toJSON(),
+                            timestamp: Date.now()
+                        });
+                    }
                 } catch (err) {
                     console.error("Failed to write ICE candidate:", err);
                 }
@@ -1215,7 +1758,7 @@
         }
 
         async function createAndSendOffer(iceRestart = false) {
-            if (!pc || !db || !roomCode || makingOffer) return;
+            if (!pc || !roomCode || makingOffer) return;
             try {
                 makingOffer = true;
                 updateDiagnostics({
@@ -1226,8 +1769,7 @@
                 const offer = await pc.createOffer({ iceRestart });
                 await pc.setLocalDescription(offer);
 
-                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
-                await updateDoc(roomRef, {
+                await writeRoomUpdate({
                     offer: {
                         type: pc.localDescription.type,
                         sdp: pc.localDescription.sdp,
@@ -1243,7 +1785,7 @@
         }
 
         async function handleIncomingOffer(offerData) {
-            if (!pc || !db || !roomCode) return;
+            if (!pc || !roomCode) return;
             try {
                 updateDiagnostics({
                     step3State: 'connecting',
@@ -1260,8 +1802,7 @@
                 const answer = await pc.createAnswer();
                 await pc.setLocalDescription(answer);
 
-                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
-                await updateDoc(roomRef, {
+                await writeRoomUpdate({
                     answer: {
                         type: pc.localDescription.type,
                         sdp: pc.localDescription.sdp,
@@ -1323,7 +1864,7 @@
         }
 
         // -----------------------------------------------------------------
-        // 10. LIVE VOICE MICROPHONE & AUDIO VISUALIZERS
+        // 11. LIVE VOICE MICROPHONE & AUDIO VISUALIZERS
         // -----------------------------------------------------------------
         btnToggleMic.addEventListener('click', async () => {
             if (!isMicActive) {
@@ -1448,7 +1989,7 @@
         }
 
         // -----------------------------------------------------------------
-        // 11. DUAL SCREEN SHARING & MOBILE CAMERA FALLBACK
+        // 12. DUAL SCREEN SHARING & MOBILE CAMERA FALLBACK
         // -----------------------------------------------------------------
         async function startVideoStream(mode) {
             if (isVideoActive) {
@@ -1525,11 +2066,10 @@
         }
 
         async function updateRoomVideoFlag(active) {
-            if (!db || !roomCode || !peerRole) return;
+            if (!roomCode || !peerRole) return;
             try {
-                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
                 const field = peerRole === 'host' ? 'hostVideoActive' : 'guestVideoActive';
-                await updateDoc(roomRef, {
+                await writeRoomUpdate({
                     [field]: active,
                     lastSeen: Date.now()
                 });
@@ -1580,7 +2120,7 @@
         });
 
         // -----------------------------------------------------------------
-        // 12. DUAL VIEW LAYOUT SWITCHER
+        // 13. DUAL VIEW LAYOUT SWITCHER
         // -----------------------------------------------------------------
         window.setScreenLayout = function(mode) {
             const grid = document.getElementById('screens-grid');
@@ -1615,24 +2155,34 @@
         });
 
         // -----------------------------------------------------------------
-        // 13. REAL-TIME CHAT & INVITE LINK COPY
+        // 14. REAL-TIME CHAT & INVITE LINK COPY
         // -----------------------------------------------------------------
         chatForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const text = chatInput.value.trim();
-            if (!text || !db || !roomCode) return;
+            if (!text || !roomCode) return;
 
             chatInput.value = '';
-            try {
-                const messagesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${roomCode}_messages`);
-                await addDoc(messagesCol, {
-                    senderId: myPeerId,
-                    text: text,
-                    timestamp: Date.now()
-                });
-            } catch (err) {
-                console.error("Send chat error:", err);
-                showToast('Failed to send message.', 'error');
+            const timestamp = Date.now();
+            const msgId = crypto.randomUUID();
+
+            if (signalingMode === 'firebase' && db) {
+                try {
+                    const messagesCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${roomCode}_messages`);
+                    await addDoc(messagesCol, {
+                        senderId: myPeerId,
+                        text: text,
+                        timestamp: timestamp
+                    });
+                } catch (err) {
+                    console.error("Send chat error:", err);
+                    showToast('Failed to send message.', 'error');
+                }
+            } else {
+                const payload = { _msgId: msgId, senderId: myPeerId, text, timestamp };
+                renderedMessageIds.add(msgId);
+                renderChatMessage(payload);
+                publishRelayEvent(roomCode, 'messages', payload);
             }
         });
 
@@ -1694,7 +2244,7 @@
         });
 
         // -----------------------------------------------------------------
-        // 14. LEAVE ROOM & CLEAN SLOT RESET
+        // 15. LEAVE ROOM & CLEAN SLOT RESET
         // -----------------------------------------------------------------
         function resetPartnerMediaUI() {
             partnerScreenVideo.srcObject = null;
@@ -1737,13 +2287,12 @@
             if (unsubAnswerCandidates) { unsubAnswerCandidates(); unsubAnswerCandidates = null; }
             if (unsubMessages) { unsubMessages(); unsubMessages = null; }
 
-            if (db && roomCode && peerRole) {
+            if (roomCode && peerRole) {
                 try {
-                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
                     const updates = peerRole === 'host'
                         ? { hostPeerId: null, hostLastSeen: 0, hostVideoActive: false, offer: null, answer: null }
                         : { guestPeerId: null, guestLastSeen: 0, guestVideoActive: false, answer: null };
-                    await updateDoc(roomRef, updates);
+                    await writeRoomUpdate(updates);
                 } catch (err) {
                     console.warn("Cleanup on leave warning:", err);
                 }
@@ -1753,6 +2302,7 @@
             peerRole = null;
             partnerPeerId = null;
             isPartnerPresent = false;
+            relayRoomState = null;
             processedCandidateIds.clear();
             renderedMessageIds.clear();
             resetPartnerMediaUI();
@@ -1783,6 +2333,9 @@
             if (localAudioStream) localAudioStream.getTracks().forEach(t => t.stop());
             if (localVideoStream) localVideoStream.getTracks().forEach(t => t.stop());
             if (pc) pc.close();
+            if (relaySocket) {
+                try { relaySocket.close(); } catch (_) {}
+            }
         });
     </script>
 </body>
